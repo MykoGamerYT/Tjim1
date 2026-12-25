@@ -478,7 +478,7 @@ function renderTracks() {
     info.className = "track-info";
     const name = document.createElement("div");
     name.className = "track-name";
-    name.textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
+    name.textContent = track.name || track.filename;
     const detail = document.createElement("div");
     detail.className = "track-detail";
     detail.textContent = formatTime(track.seconds) + " · " + formatDate(track.created);
@@ -520,7 +520,7 @@ async function playTrack(track, autoPlay = true) {
     currentTrack = track;
     const audio = $("audio");
     audio.src = currentBlob;
-    $("playerTitle").textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
+    $("playerTitle").textContent = track.name || track.filename;
     $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
     $("download").disabled = false;
     $("seek").value = 0;
@@ -538,7 +538,7 @@ async function downloadTrack(track) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = track.name;
+    anchor.download = (track.name || "Tjim1 track") + ".wav";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (error) {

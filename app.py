@@ -1,3 +1,5 @@
+import os
+import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import hashlib, hmac, re, secrets, sqlite3, threading, uuid, time
@@ -8,16 +10,24 @@ from flask import Flask, jsonify, request, send_from_directory, abort, g
 from flask_cors import CORS
 
 ROOT = Path(__file__).resolve().parent
+LOG_DIR = ROOT / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+os.environ.setdefault("HF_HOME", r"D:\Tjim1-HFCache")
 AUDIO_DIR = ROOT / "generated"
 AUDIO_DIR.mkdir(exist_ok=True)
 DB_PATH = ROOT / "tjim1_accounts.sqlite3"
-MODEL_ID = "facebook/musicgen-small"
+MODEL_ID = "facebook/musicgen-medium"
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 DEVICE_NAME = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
 ALLOWED_SECONDS = (15, 30, 45, 60)
 SESSION_HOURS = 24
 
 app = Flask(__name__)
+server_log = logging.FileHandler(LOG_DIR / "server.log", encoding="utf-8")
+server_log.setLevel(logging.INFO)
+server_log.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+app.logger.addHandler(server_log)
+app.logger.setLevel(logging.INFO)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 CORS(app, resources={
     r"/api/*": {"origins": ["https://mykogameryt.github.io", "http://127.0.0.1:8765", "http://localhost:8765"],
@@ -52,6 +62,51 @@ def init_db():
             seconds REAL NOT NULL,
             bytes INTEGER NOT NULL
         )""")
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(tracks)")}
+        if "title" not in columns:
+            con.execute("ALTER TABLE tracks ADD COLUMN title TEXT")
+        con.execute("""CREATE TABLE IF NOT EXISTS title_words (
+            category TEXT NOT NULL, word TEXT NOT NULL,
+            PRIMARY KEY(category, word)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS title_patterns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, pattern TEXT NOT NULL UNIQUE
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS title_history (
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            title TEXT NOT NULL COLLATE NOCASE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY(user_id, title)
+        )""")
+        word_bank = {
+            "adjective": "Neon|Velvet|Midnight|Golden|Electric|Silent|Crystal|Lunar|Solar|Fading|Endless|Hidden|Distant|Lucid|Infinite|Frozen|Hollow|Gentle|Wild|Ethereal|Radiant|Dreaming|Fallen|Shimmering|Weightless|Restless|Blue|Silver|Amber|Scarlet|Violet|Crimson|Soft|Bright|Lost|Ancient|Cosmic|Digital|Fractured|Blooming|Burning|Quiet|Floating|Dancing|Echoing|Mystic|Parallel|Afterglow|Starlit|Oceanic",
+            "noun": "Dreams|Echoes|Horizons|Memories|Signals|Skies|Shadows|Mirrors|Lights|Waves|Hearts|Secrets|Stories|Worlds|Motion|Silence|Colors|Clouds|Promises|Fragments|Frequency|Gravity|Reflections|Illusions|Comets|Oceans|Forests|Citylights|Daybreak|Afterglow|Nightfall|Stardust|Rivers|Mountains|Windows|Footsteps|Fireflies|Paradise|Distance|Wonder|Rainfall|Sunrise|Moonlight|Heartbeat|Runaways|Mirage|Sanctuary|Passages|Constellations|Tides",
+            "place": "Tokyo|The Blue Room|Another World|The Skyline|Dreamland|The Coast|Elsewhere|The Last Station|New Atlantis|The Night City|Parallel Lines|The Quiet Shore|The Observatory|The Underground|A Faraway Place|The Open Road|The Outer Ring|The Glass Garden|The Deep Space|The Rooftops|The Lost Arcade|The Hidden Valley|The Empty Theatre|The Floating Island",
+            "time": "Tonight|At Dawn|After Hours|Before Sunrise|Past Midnight|One More Time|Until Morning|Forever Ago|The Long Way Home|Between Seconds|After the Rain|When We Were Young|Beyond Tomorrow|At the Edge of Time",
+            "music": "Melody|Rhythm|Frequency|Harmony|Reverb|Daydream|Overture|Interlude|Nocturne|Serenade|Soundscape|Symphony|Remix|Pulse|Crescendo|Lullaby|Sonata|Aria|Cadence|Resonance|Tempo|Undertone",
+            "motion": "Drifting|Falling|Rising|Running|Floating|Wandering|Chasing|Glowing|Turning|Fading|Awakening|Unfolding|Breaking Through|Coming Home|Letting Go|Taking Flight|Coming Alive",
+            "element": "Rain|Fire|Ice|Starlight|Thunder|Ocean|Wind|Sunlight|Snow|Smoke|Glass|Paper|Static|Electricity|Moonlight|Dust|Embers|Water|Light|Shadow|Air|Stone",
+            "emotion": "Wonder|Hope|Nostalgia|Freedom|Courage|Peace|Longing|Joy|Solitude|Euphoria|Calm|Anticipation|Serenity|Adventure|Melancholy|Optimism|Curiosity|Awe"
+        }
+        for category, values in word_bank.items():
+            con.executemany("INSERT OR IGNORE INTO title_words(category,word) VALUES(?,?)",
+                            [(category, word) for word in values.split("|")])
+        patterns = [
+            "{adjective} {noun}", "{noun} {time}", "{motion} Through {place}",
+"{element} & {noun}", "{adjective} {music}",
+            "{noun} in {place}", "{time} {noun}", "{adjective} {element}",
+            "{motion} {noun}", "{emotion} in {place}", "{noun} of {element}",
+            "{place}: {noun}", "{adjective} {noun} {time}", "{music} for {emotion}",
+            "{element} Dreams", "{noun} Without Borders", "The {adjective} {noun}",
+            "{time} in {place}", "{motion} Into {noun}", "{emotion} & {element}",
+            "{adjective} {place}", "{noun} Above the {element}", "A {adjective} {noun}",
+            "{music} of the {noun}", "{motion} Beneath {place}", "{noun} After {time}",
+            "{element} Memories", "{adjective} Horizons", "{place} at {time}",
+            "{emotion} Frequency", "The Sound of {noun}", "{noun} in Motion",
+            "{adjective} Afterglow", "{motion} Through the {noun}", "{music} of {element}"
+        ]
+        con.executemany("INSERT OR IGNORE INTO title_patterns(pattern) VALUES(?)",
+                        [(pattern,) for pattern in patterns])
 init_db()
 
 # Simple per-IP throttling. Data is intentionally kept only in server memory.
@@ -172,7 +227,7 @@ def status():
                     "allocated_memory_mb": round(torch.cuda.memory_allocated(0) / 1024**2),
                     "reserved_memory_mb": round(torch.cuda.memory_reserved(0) / 1024**2)}
     return jsonify({"ok": True, "username": user["username"] if user else "user",
-                    "engine": "MusicGen Small", "device": DEVICE_NAME, "gpu": gpu_info,
+                    "engine": "MusicGen Medium", "device": DEVICE_NAME, "gpu": gpu_info,
                     "model_parameters": model_parameters, "model_weight_mib": round(model_weight_bytes / 1024**2, 1),
                     "loaded": model is not None, "loading": loading,
                     "busy": generation_lock.locked(), "error": load_error,
@@ -198,17 +253,18 @@ def profile():
         "tracks": stats["tracks"],
         "seconds_generated": round(stats["seconds"], 1),
         "storage_bytes": stats["bytes"],
-        "engine": "MusicGen Small",
+        "engine": "MusicGen Medium",
         "device": DEVICE_NAME
     })
 
 @app.get("/api/tracks")
 def tracks():
     with db() as con:
-        rows = con.execute("SELECT filename,created_at,bytes,seconds FROM tracks WHERE user_id=? ORDER BY created_at DESC LIMIT 20",
+        rows = con.execute("SELECT filename,title,created_at,bytes,seconds FROM tracks WHERE user_id=? ORDER BY created_at DESC LIMIT 20",
                            (g.user_id,)).fetchall()
-    return jsonify([{"name": r["filename"], "url": f"/audio/{r['filename']}",
-                     "created": r["created_at"], "bytes": r["bytes"], "seconds": r["seconds"]} for r in rows])
+    return jsonify([{"name": r["title"] or r["filename"], "filename": r["filename"],
+                     "url": f"/audio/{r['filename']}", "created": r["created_at"],
+                     "bytes": r["bytes"], "seconds": r["seconds"]} for r in rows])
 
 @app.get("/audio/<path:filename>")
 def audio(filename):
@@ -232,6 +288,68 @@ load_error = None
 
 generation_jobs = {}
 generation_jobs_lock = threading.Lock()
+
+def generate_track_title(prompt, user_id):
+    """Create a varied, prompt-aware title from the local SQLite title database."""
+    import random
+    prompt_lower = prompt.lower()
+    genre_hints = {
+        "electronic": ["Neon", "Electric", "Digital", "Frequency", "Pulse"],
+        "ambient": ["Silent", "Floating", "Weightless", "Drifting", "Atmosphere"],
+        "piano": ["Velvet", "Gentle", "Melody", "Nocturne", "Serenade"],
+        "lofi": ["Midnight", "Rain", "After Hours", "Quiet", "Nostalgia"],
+        "rock": ["Wild", "Burning", "Thunder", "Running", "Scarlet"],
+        "cinematic": ["Golden", "Endless", "Horizons", "Overture", "Beyond"],
+        "jazz": ["Blue", "Velvet", "Midnight", "Harmony", "After Hours"],
+        "orchestral": ["Crystal", "Radiant", "Symphony", "Crescendo", "Starlit"],
+        "sad": ["Fading", "Hollow", "Melancholy", "Fallen", "Memories"],
+        "happy": ["Bright", "Dancing", "Joy", "Sunrise", "Blooming"],
+        "dream": ["Dreams", "Lucid", "Ethereal", "Dreamland", "Stardust"],
+        "space": ["Cosmic", "Lunar", "Solar", "Comets", "Deep Space"],
+        "ocean": ["Oceanic", "Tides", "Waves", "Coast", "Rainfall"],
+        "synth": ["Neon", "Electric", "Violet", "Digital", "Pulse"],
+        "relax": ["Calm", "Gentle", "Serenity", "Quiet", "Floating"]
+    }
+    preferred = []
+    for key, words in genre_hints.items():
+        if key in prompt_lower:
+            preferred.extend(words)
+    with db() as con:
+        patterns = [row["pattern"] for row in con.execute("SELECT pattern FROM title_patterns")]
+        words = {}
+        for row in con.execute("SELECT category,word FROM title_words"):
+            words.setdefault(row["category"], []).append(row["word"])
+        used = {row["title"].casefold() for row in con.execute(
+            "SELECT title FROM title_history WHERE user_id=?", (user_id,))}
+    if not patterns or not words:
+        return "Untitled Tjim1 Track"
+    categories = list(words)
+    candidates = []
+    for _ in range(160):
+        pattern = random.choice(patterns)
+        title = pattern
+        for category in categories:
+            if "{" + category + "}" in title:
+                pool = words[category]
+                if preferred and category in ("adjective", "noun"):
+                    matching = [word for word in pool if word.casefold() in
+                                {item.casefold() for item in preferred}]
+                    if matching and random.random() < 0.7:
+                        pool = matching
+                title = title.replace("{" + category + "}", random.choice(pool))
+        title = re.sub(r"\s+", " ", title).strip()
+        title = title[:72]
+        if title.casefold() not in used and title not in candidates:
+            candidates.append(title)
+    if not candidates:
+        title = f"{random.choice(words['adjective'])} {random.choice(words['noun'])} {uuid.uuid4().hex[:4]}"
+    else:
+        title = random.choice(candidates[:24])
+    with db() as con:
+        con.execute("INSERT OR IGNORE INTO title_history(user_id,title,created_at) VALUES(?,?,?)",
+                    (user_id, title, datetime.now(timezone.utc).isoformat()))
+    return title
+
 
 def update_generation_job(job_id, **changes):
     with generation_jobs_lock:
@@ -261,7 +379,7 @@ def health():
         }
     return jsonify({
         "ok": True,
-        "engine": "MusicGen Small",
+        "engine": "MusicGen Medium",
         "device": DEVICE_NAME,
         "gpu": gpu_info,
         "loaded": model is not None,
@@ -285,7 +403,7 @@ def load_model():
             processor = AutoProcessor.from_pretrained(MODEL_ID)
             model = MusicgenForConditionalGeneration.from_pretrained(
                 MODEL_ID,
-                torch_dtype=torch.float32,
+                torch_dtype=torch.float16,
                 low_cpu_mem_usage=True,
                 attn_implementation="eager",
             )
@@ -378,6 +496,7 @@ def run_generation_job(job_id, user_id, prompt, seconds):
         update_generation_job(job_id, status="saving", progress=94,
                               message="Finishing and saving the audio file…")
         waveform = np.concatenate(segments, axis=0) if len(segments) > 1 else segments[0]
+        waveform = np.asarray(waveform, dtype=np.float32)
         if len(segments) > 1:
             fade = max(1, int(sample_rate * 0.18))
             midpoint = segments[0].shape[0]
@@ -387,6 +506,7 @@ def run_generation_job(job_id, user_id, prompt, seconds):
                 ramp = np.linspace(1.0, 0.0, count, dtype=np.float32)
                 waveform[left:right, :] *= (0.65 + 0.35 * np.abs(2 * ramp - 1))[:, None]
 
+        title = generate_track_title(prompt, user_id)
         filename = f"tjim1_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.wav"
         output_path = AUDIO_DIR / filename
         sf.write(output_path, waveform, sample_rate, subtype="PCM_16")
@@ -394,14 +514,14 @@ def run_generation_job(job_id, user_id, prompt, seconds):
         created = datetime.now(timezone.utc).isoformat(timespec="minutes")
         with db() as con:
             con.execute(
-                "INSERT INTO tracks(filename,user_id,created_at,seconds,bytes) VALUES(?,?,?,?,?)",
-                (filename, user_id, created, round(actual, 2), output_path.stat().st_size)
+                "INSERT INTO tracks(filename,user_id,created_at,seconds,bytes,title) VALUES(?,?,?,?,?,?)",
+                (filename, user_id, created, round(actual, 2), output_path.stat().st_size, title)
             )
 
         update_generation_job(
-            job_id, status="completed", progress=100, message="Your track is ready.",
+            job_id, status="completed", progress=100, message=f"Your track is ready: {title}",
             track={
-                "name": filename, "url": f"/audio/{filename}",
+                "name": title, "filename": filename, "url": f"/audio/{filename}",
                 "sample_rate": sample_rate, "seconds": round(actual, 2)
             }
         )
