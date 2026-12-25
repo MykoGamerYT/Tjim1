@@ -512,6 +512,10 @@ async function loadTracks() {
   }
 }
 
+const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+$("audio").controls = isAppleMobile;
+
 async function playTrack(track, autoPlay = true) {
   try {
     const blob = await request(track.url);
@@ -520,32 +524,60 @@ async function playTrack(track, autoPlay = true) {
     currentTrack = track;
     const audio = $("audio");
     audio.src = currentBlob;
+    audio.load();
     $("playerTitle").textContent = track.name || track.filename;
     $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
     $("download").disabled = false;
     $("seek").value = 0;
     $("currentTime").textContent = "0:00";
     $("duration").textContent = formatTime(track.seconds);
-    if (autoPlay) await audio.play();
+    if (autoPlay && !isAppleMobile) {
+      try {
+        await audio.play();
+      } catch (playError) {
+        setGenerateMessage("Track loaded. Press Play in the audio player to start listening.");
+      }
+    } else if (isAppleMobile) {
+      setGenerateMessage("Track loaded. Press Play in the audio player to listen.");
+    }
     updatePlayButton();
   } catch (error) {
     setGenerateMessage(error.message, true);
   }
 }
 async function downloadTrack(track) {
+  let url = "";
   try {
     const blob = await request(track.url);
-    const url = URL.createObjectURL(blob);
+    const safeName = (track.name || "Tjim1 track").replace(/[\\/:*?"<>|]/g, "_");
+    const file = new File([blob], safeName + ".wav", { type: "audio/wav" });
+
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: safeName });
+        setGenerateMessage("Share sheet opened. Choose Save to Files to store the WAV.");
+        return;
+      } catch (shareError) {
+        if (shareError.name === "AbortError") return;
+        throw shareError;
+      }
+    }
+
+    url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = (track.name || "Tjim1 track") + ".wav";
+    anchor.download = safeName + ".wav";
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
     anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    anchor.remove();
+    setGenerateMessage("If the WAV opens in a new view, use your browser's Share or Save option.");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
+    if (url) URL.revokeObjectURL(url);
     setGenerateMessage(error.message, true);
   }
-}
-function updatePlayButton() {
+}function updatePlayButton() {
   const playing = !$("audio").paused && !$("audio").ended;
   $("playPause").textContent = playing ? "\u23F8" : "\u25B6";
   $("playPause").title = playing ? "Pause" : "Play";
