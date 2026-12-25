@@ -192,7 +192,7 @@ select.field{appearance:auto}
             <p class="panel-description">Add a genre, mood, instruments, tempo and atmosphere.</p>
             <label class="field-label" for="prompt">Music prompt</label>
             <textarea class="field" id="prompt" maxlength="500" placeholder="Dreamy ambient electronic soundtrack, warm synth pads, gentle piano melody, soft pulsing bass, shimmering textures, peaceful and cinematic"></textarea>
-            <div class="prompt-meta"><span>Instrumental only Â· No vocals</span><span id="promptCount">0 / 500</span></div>
+            <div class="prompt-meta"><span>Instrumental only · No vocals</span><span id="promptCount">0 / 500</span></div>
             <div class="style-chips">
               <button class="style-chip" data-prompt="Cinematic orchestral soundtrack, sweeping strings, deep percussion, emotional and uplifting">Cinematic</button>
               <button class="style-chip" data-prompt="Relaxing lo-fi hip hop, mellow keys, dusty drums, warm vinyl atmosphere">Lo-fi</button>
@@ -283,7 +283,7 @@ select.field{appearance:auto}
       </section>
     </div>
   </main>
-  <footer class="footer">TJIM1 Â· LOCAL AI MUSIC GENERATION</footer>
+  <footer class="footer">TJIM1 · LOCAL AI MUSIC GENERATION</footer>
 </div>
 
 <script>
@@ -405,8 +405,8 @@ async function checkServer() {
   try {
     const data = await request("/api/health");
     const gpu = data.gpu && data.gpu.name ? data.gpu.name : data.device;
-    setConnection("online", "Connected Â· " + gpu);
-    $("hostDetail").textContent = gpu + " Â· " + (data.loaded ? "model ready" : "model not loaded");
+    setConnection("online", "Connected · " + gpu);
+    $("hostDetail").textContent = gpu + " · " + (data.loaded ? "model ready" : "model not loaded");
     $("gpuName").textContent = gpu || "Unavailable";
     $("modelState").textContent = data.loaded ? "Ready" : (data.loading ? "Loading" : "Unavailable");
     return true;
@@ -479,7 +479,7 @@ function renderTracks() {
     name.textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
     const detail = document.createElement("div");
     detail.className = "track-detail";
-    detail.textContent = formatTime(track.seconds) + " Â· " + formatDate(track.created);
+    detail.textContent = formatTime(track.seconds) + " · " + formatDate(track.created);
     info.append(name, detail);
     const actions = document.createElement("div");
     actions.className = "track-actions";
@@ -519,7 +519,7 @@ async function playTrack(track, autoPlay = true) {
     const audio = $("audio");
     audio.src = currentBlob;
     $("playerTitle").textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
-    $("playerSubtitle").textContent = formatTime(track.seconds) + " Â· WAV audio";
+    $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
     $("download").disabled = false;
     $("seek").value = 0;
     $("currentTime").textContent = "0:00";
@@ -617,7 +617,7 @@ function updateProgress(data) {
   $("progressFill").style.width = percent + "%";
   $("progressMessage").textContent = data.message || "Workingâ€¦";
   $("progressExtra").textContent = data.segment && data.segments_total
-    ? "Segment " + data.segment + " of " + data.segments_total + " Â· " + Math.round(data.segment_progress || 0) + "% of this segment"
+    ? "Segment " + data.segment + " of " + data.segments_total + " · " + Math.round(data.segment_progress || 0) + "% of this segment"
     : "Progress is reported by the MusicGen generation process.";
   $("progressTrack").classList.toggle("progress-indeterminate", data.status === "loading");
 }
