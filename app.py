@@ -241,7 +241,11 @@ def load_model():
             from transformers import AutoProcessor, MusicgenForConditionalGeneration
             processor = AutoProcessor.from_pretrained(MODEL_ID)
             model = MusicgenForConditionalGeneration.from_pretrained(
-                MODEL_ID, torch_dtype=torch.float32, low_cpu_mem_usage=True)
+                MODEL_ID,
+                torch_dtype=torch.float32,
+                low_cpu_mem_usage=True,
+                attn_implementation="eager",
+            )
             app.logger.info("Loading MusicGen on %s", DEVICE_NAME)
             model.to(DEVICE)
             model.eval()
