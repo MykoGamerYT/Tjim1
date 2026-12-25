@@ -1,98 +1,709 @@
-﻿<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090c15"><title>Tjim1 â€” Instrumental Music AI</title>
-<style>:root{color-scheme:dark;--bg:#070914;--panel:#11182a;--panel2:#0d1424;--line:#283653;--text:#f4f7ff;--muted:#9aa9c4;--cyan:#69e5ff;--violet:#a88bff;--green:#80edbd;--pink:#f0a8ff}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>Tjim1 — AI Music Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--surface:#111a2b;--surface2:#0d1524;--line:#263752;--text:#edf4ff;--muted:#91a2bd;--cyan:#75e5ff;--violet:#ac91ff;--green:#80e0b0;--red:#ff929d}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% -8%,#24446b88,transparent 38%),radial-gradient(ellipse at 88% 5%,#673a8c55,transparent 32%),radial-gradient(ellipse at 50% 100%,#102b4666,transparent 42%),var(--bg);color:var(--text);font:15px/1.6 Inter,Segoe UI,Arial,sans-serif}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
-.wrap{position:relative;max-width:1180px;margin:auto;padding:28px 26px 18px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:12px 0 22px;border-bottom:1px solid #ffffff16}
-.brand{font-size:21px;font-weight:900;letter-spacing:1.5px}.brand:first-letter{color:var(--cyan)}
-.status{font-size:12px;color:var(--muted);padding:8px 12px;border:1px solid #ffffff18;background:#ffffff08;border-radius:999px}
-h1{font-size:clamp(42px,6.6vw,76px);letter-spacing:-4px;line-height:1.02;margin:58px 0 16px;font-weight:850;max-width:900px}
-.glow{background:linear-gradient(100deg,#fff 5%,var(--cyan) 48%,var(--violet) 90%);color:transparent;background-clip:text}
-.lead{color:#aab8d0;max-width:680px;font-size:16px;margin-bottom:32px}
-.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,.8fr);gap:20px;margin-top:30px;align-items:start}
-.card{position:relative;overflow:hidden;background:linear-gradient(145deg,#17233aee,#0d1424f2);border:1px solid #8da9d12b;border-radius:24px;padding:27px;box-shadow:0 24px 70px #0007,inset 0 1px #ffffff0c;backdrop-filter:blur(18px)}
-.card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#9beaff66,#b99aff55,transparent)}
-h2{font-size:19px;letter-spacing:-.3px;margin:0 0 5px}
-.muted{color:var(--muted);font-size:13px}
-label{display:block;font-weight:750;font-size:12px;letter-spacing:.35px;color:#dce7fa;margin:20px 0 8px}
-textarea,input,select{width:100%;padding:14px 15px;border:1px solid #3b4c6c;border-radius:13px;background:#080f1d;color:#f5f8ff;font:inherit;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
-textarea{min-height:150px;resize:vertical;line-height:1.6}
-textarea:focus,input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #69e5ff18;background:#0b1525}
-select{cursor:pointer}
-.row{display:flex;gap:14px}.row>div{flex:1;min-width:0}
-button{border:0;border-radius:13px;padding:13px 18px;font:inherit;font-weight:800;letter-spacing:.1px;cursor:pointer;transition:transform .18s,filter .18s,box-shadow .18s}
-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
-button:active:not(:disabled){transform:translateY(0)}
-.generate{width:100%;margin-top:20px;background:linear-gradient(100deg,#dffaff,var(--cyan) 52%,#c9b5ff);color:#07111d;box-shadow:0 8px 28px #69dfff25}
-.generate:hover:not(:disabled){box-shadow:0 12px 34px #69dfff40}
-.generate:disabled{opacity:.55;cursor:wait}
-.secondary{background:#1b2942;color:#eaf3ff;border:1px solid #52668788}
-.orb{height:170px;display:grid;place-items:center;position:relative}
-.orb:before{content:"";width:116px;height:116px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#fff 0%,#a9f4ff 12%,#5bc9ff 34%,#8669e9 67%,#29234f 100%);box-shadow:0 0 30px #68e4ff66,0 0 85px #9674ff45,inset -12px -14px 28px #171334;animation:pulse 5s ease-in-out infinite}
-.orb:after{content:"";position:absolute;width:154px;height:154px;border:1px solid #8beaff44;border-radius:50%;box-shadow:0 0 35px #68e4ff12;animation:ring 8s linear infinite}
-@keyframes pulse{50%{transform:scale(1.08);filter:hue-rotate(22deg)}}@keyframes ring{to{transform:rotate(360deg) scale(1.04)}}
-.notice{border:1px solid #9db8e12b;border-radius:16px;padding:17px;background:linear-gradient(135deg,#ffffff08,#ffffff03);color:var(--muted);font-size:12px;line-height:1.85}
-.notice b{color:#eff7ff;font-size:13px}
-#message{font-size:13px;color:var(--muted);min-height:24px;margin-top:13px}
-#message.error{color:#ff9999}#message.good{color:var(--green)}
-audio{width:100%;margin:14px 0;accent-color:var(--cyan)}
-.result{display:none;margin-top:20px;padding:16px;border:1px solid #69e5ff38;border-radius:16px;background:#69e5ff0a}
-.result.show{display:block}
-.track{padding:13px 0;border-bottom:1px solid #ffffff16;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.track button{margin:0;padding:8px 13px;font-size:12px;flex-shrink:0}
-.trackname{overflow-wrap:anywhere}
-.auth{max-width:520px;margin:30px auto 0}
-.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.auth button{width:100%;margin-top:14px}
-.tabs{display:flex;gap:8px;margin:18px 0}
-.tabs button{flex:1;margin:0}
-.tabs .active{background:linear-gradient(100deg,#dffaff,var(--cyan));color:#07111d;border-color:transparent}
-.small{font-size:11px;color:var(--muted);line-height:1.6;margin-top:17px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% -10%,#21426955,transparent 36%),radial-gradient(ellipse at 92% 8%,#55347744,transparent 30%),var(--bg);color:var(--text);font:14px/1.55 Inter,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
 .hidden{display:none!important}
-.footer{padding:34px 0 12px;color:#73839f;font-size:10px;letter-spacing:2px;text-align:center}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:16px}.row,.authgrid{grid-template-columns:1fr;display:grid}.top{align-items:flex-start;gap:12px;flex-direction:column}h1{margin-top:42px;letter-spacing:-2.5px}.card{padding:21px;border-radius:19px}}</style></head><body><div class="wrap">
-<div class="top"><div class="brand">âœ¦ TJIM1 <span style="color:var(--muted);font-weight:400">MUSIC AI</span></div><div style="display:flex;gap:12px;align-items:center"><div class="status" id="status">â— Login required</div><button class="secondary hidden" id="logout" style="padding:8px 12px">Log out</button></div></div>
-<h1>Make sound out of <span class="glow">imagination.</span></h1><p class="lead">Create original instrumental music with the AI engine running on the Tjim1 host PC. Sign in, describe a sound, and make it yours.</p>
-<section class="card auth" id="auth">
-<h2 id="authTitle">Welcome to Tjim1</h2><p class="muted" id="authSubtitle">Log in to create and listen to your music.</p>
-<div class="tabs"><button class="secondary active" id="loginTab">Log in</button><button class="secondary" id="registerTab">Create account</button></div>
-<label for="username">Username</label><input id="username" maxlength="24" autocomplete="username" placeholder="Your username">
-<label for="password">Password</label><input id="password" type="password" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters">
-<button class="generate" id="authButton">Log in</button><div id="authMessage" class="muted" style="margin-top:12px;min-height:22px"></div>
-<p class="small">Passwords are securely hashed on the Tjim1 host PC. Your password is never saved in this browser. Use a unique password.</p>
-</section>
-<div id="workspace" class="grid hidden"><section class="card"><h2>Create a new track</h2><p class="muted">Describe the atmosphere, genre and instruments. No vocals or lyrics.</p>
-<label for="prompt">Music description</label><textarea id="prompt" maxlength="500" placeholder="Dreamy ambient electronic soundtrack, warm synth pads, gentle piano melody, soft pulsing bass, shimmering textures, peaceful and cinematic"></textarea><div class="muted">Tip: include mood, instruments, tempo and energy.</div>
-<div class="row"><div><label for="seconds">Track length</label><select id="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds Â· maximum</option></select></div><div><label for="starter">Start with a style</label><select id="starter"><option value="">Choose a vibe</option><option value="Cinematic orchestral soundtrack, sweeping strings, deep percussion, emotional and uplifting">Cinematic</option><option value="Relaxing lo-fi hip hop, mellow keys, dusty drums, warm vinyl atmosphere">Lo-fi</option><option value="Energetic electronic synthwave, retro arpeggios, punchy drums, neon night drive">Synthwave</option><option value="Peaceful ambient soundscape, soft evolving pads, delicate piano, spacious and calm">Ambient</option><option value="Epic fantasy game soundtrack, adventurous orchestral melody, magical atmosphere">Game soundtrack</option><option value="Upbeat funky electronic groove, bright bass, crisp drums, playful synths">Funky electronic</option></select></div></div>
-<button class="generate" id="go">âœ¦ Generate instrumental</button><div id="message">Your account is connected.</div>
-<div class="result" id="result"><b id="trackname">Your track</b><audio id="player" controls></audio><button class="secondary" id="download">â†“ Download WAV</button></div>
-</section><aside class="card"><h2>Your music workspace</h2><p class="muted">MusicGen Small Â· NVIDIA GPU acceleration</p><div class="orb"></div><div class="notice"><b>How Tjim1 works</b><br>1. Sign in with your account.<br>2. Your prompt is sent securely to the host PC.<br>3. The PC generates the instrumental locally.<br><br><b>Your tracks</b><br>Only your account can access its generated tracks. Sessions expire after 24 hours.</div><label>Recent tracks</label><div id="tracks" class="muted">No tracks yet.</div></aside></div>
-<div class="footer">TJIM1 MUSIC AI Â· INSTRUMENTAL GENERATION Â· MAXIMUM 60 SECONDS</div></div>
+.app-wrap{max-width:1440px;margin:auto;padding:0 30px}
+.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff13}
+.brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:850;letter-spacing:1.6px}
+.brand-mark{height:34px;width:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#8feaff,#9a80ff);color:#09101c;font-size:20px;box-shadow:0 5px 25px #7ce6ff33}
+.brand-sub{font-size:10px;font-weight:700;letter-spacing:2px;color:#8294b0;margin-top:-3px}
+.top-right{display:flex;align-items:center;gap:12px}
+.connection{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;padding:8px 12px;border:1px solid #ffffff17;background:#ffffff06;border-radius:999px}
+.connection-dot{width:7px;height:7px;border-radius:50%;background:#697890;box-shadow:0 0 0 4px #69789020}
+.connection.online .connection-dot{background:var(--green);box-shadow:0 0 0 4px #80e0b022}
+.connection.offline .connection-dot{background:var(--red);box-shadow:0 0 0 4px #ff929d22}
+.text-button{border:1px solid #344661;background:#162238;color:#cbd8ec;border-radius:10px;padding:8px 13px;font-size:12px;font-weight:700}
+.intro{padding:35px 0 25px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:2.4px;color:var(--cyan);text-transform:uppercase}
+.intro h1{font-size:clamp(30px,4vw,47px);line-height:1.1;letter-spacing:-1.8px;margin:9px 0 8px}
+.intro p{color:var(--muted);margin:0;max-width:720px;font-size:14px}
+.auth-card{max-width:470px;margin:55px auto 80px;padding:30px;background:linear-gradient(145deg,#18253a,#101827);border:1px solid #344765;border-radius:22px;box-shadow:0 24px 70px #0006}
+.auth-card h2{margin:0 0 4px;font-size:22px}
+.auth-copy{color:var(--muted);margin:0 0 20px;font-size:13px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border:1px solid #293b56;border-radius:12px;background:#0b1220;margin-bottom:20px}
+.auth-tabs button{border:0;border-radius:8px;padding:10px;background:transparent;color:var(--muted);font-weight:750}
+.auth-tabs button.active{background:#263c59;color:#f0f7ff}
+.field-label{display:block;color:#cad7ec;font-size:12px;font-weight:750;margin:16px 0 7px}
+.field{width:100%;padding:12px 14px;border:1px solid #354965;border-radius:11px;background:#0a1220;color:var(--text);outline:none;transition:border .15s,box-shadow .15s}
+.field:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #75e5ff16}
+textarea.field{min-height:145px;resize:vertical;line-height:1.6}
+.primary{border:0;border-radius:11px;padding:12px 17px;font-weight:850;color:#07121d;background:linear-gradient(100deg,#d9faff,#75e5ff 55%,#c9b8ff);box-shadow:0 7px 22px #75e5ff20;transition:filter .15s,transform .15s}
+.primary:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+.primary:disabled{opacity:.55;cursor:wait}
+.auth-submit{width:100%;margin-top:20px}
+.auth-message{min-height:22px;margin-top:12px;font-size:12px;color:var(--muted)}
+.auth-footnote{font-size:11px;color:#7f91ae;margin:15px 0 0}
+.workspace{display:grid;grid-template-columns:225px minmax(0,1fr);gap:26px;padding:5px 0 42px;align-items:start}
+.sidebar{position:sticky;top:20px;padding:15px 11px;background:#101827a8;border:1px solid #ffffff12;border-radius:17px}
+.side-label{font-size:9px;letter-spacing:1.8px;color:#687b98;font-weight:850;padding:7px 12px 10px}
+.nav-button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid transparent;background:transparent;color:#9eafc8;padding:12px;border-radius:11px;font-weight:700;font-size:13px;margin:2px 0}
+.nav-button:hover{background:#ffffff07;color:#eef6ff}
+.nav-button.active{background:linear-gradient(100deg,#18334a,#252648);border-color:#6dcbdf30;color:#f3f8ff}
+.nav-icon{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:#ffffff0b;color:var(--cyan);font-size:13px}
+.side-divider{height:1px;background:#ffffff12;margin:14px 5px}
+.host-card{padding:12px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff04}
+.host-card .host-title{font-size:11px;font-weight:800}
+.host-card .host-detail{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+.content{min-width:0}
+.page{display:none;animation:appear .24s ease}
+.page.active{display:block}
+@keyframes appear{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:3px 0 21px}
+.page-heading h2{font-size:23px;letter-spacing:-.7px;margin:0}
+.page-heading p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff18;background:#ffffff06;border-radius:999px;padding:7px 10px;font-size:10px;color:#b9c9df}
+.pill-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.panel{border:1px solid #31425e;background:linear-gradient(145deg,#172238,#101827);border-radius:17px;padding:22px;box-shadow:0 12px 35px #0002}
+.generate-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(245px,.75fr);gap:16px;align-items:start}
+.panel-title{font-size:15px;font-weight:800;margin:0}
+.panel-description{font-size:12px;color:var(--muted);margin:4px 0 0}
+.prompt-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#7e91ad;font-size:10px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+select.field{appearance:auto}
+.style-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.style-chip{border:1px solid #344966;background:#101a2b;color:#aebed5;padding:7px 10px;border-radius:9px;font-size:10px;font-weight:700}
+.style-chip:hover,.style-chip.active{border-color:#75e5ff77;color:#dffaff;background:#173044}
+.generate-button{width:100%;margin-top:19px;padding:14px}
+.progress-panel{margin-top:17px;padding:16px;border:1px solid #54718f55;background:#0b1524;border-radius:13px}
+.progress-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.progress-title{font-size:12px;font-weight:800}
+.progress-percent{font-size:12px;font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:800}
+.progress-track{height:7px;margin:12px 0 9px;border-radius:99px;background:#26344a;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#61d9fa,#a58cff);border-radius:99px;transition:width .25s ease}
+.progress-message{font-size:11px;color:var(--muted)}
+.progress-extra{font-size:10px;color:#788ba7;margin-top:5px}
+.progress-indeterminate .progress-fill{width:30%;animation:indeterminate 1.3s ease-in-out infinite alternate}
+@keyframes indeterminate{from{transform:translateX(-10%)}to{transform:translateX(235%)}}
+.engine-panel{overflow:hidden;position:relative}
+.engine-orb{height:150px;display:grid;place-items:center;position:relative}
+.engine-orb:before{content:"";width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#fff 0%,#b5f6ff 12%,#62d4ff 35%,#8d70e9 68%,#242047 100%);box-shadow:0 0 32px #68e4ff55,0 0 75px #9674ff30,inset -10px -12px 25px #171334;animation:orbPulse 5s ease-in-out infinite}
+.engine-orb:after{content:"";position:absolute;width:132px;height:132px;border:1px solid #8beaff44;border-radius:50%;animation:orbit 12s linear infinite}
+@keyframes orbPulse{50%{transform:scale(1.08);filter:hue-rotate(20deg)}}@keyframes orbit{to{transform:rotate(360deg)}}
+.spec-list{border-top:1px solid #ffffff13;margin-top:8px;padding-top:12px}
+.spec-row{display:flex;justify-content:space-between;gap:12px;font-size:11px;padding:6px 0;color:var(--muted)}
+.spec-row strong{color:#dce8f8;font-weight:700;text-align:right}
+.library-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.82fr);gap:16px;align-items:start}
+.library-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.search-field{flex:1;min-width:0}
+.track-list{display:grid;gap:8px}
+.track-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #293c58;background:#0e1726;border-radius:12px;min-width:0}
+.track-art{width:42px;height:42px;flex-shrink:0;border-radius:10px;background:linear-gradient(140deg,#1d5165,#3d336e);display:grid;place-items:center;color:#c5f6ff;font-size:19px}
+.track-info{min-width:0;flex:1}
+.track-name{font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-detail{font-size:10px;color:var(--muted);margin-top:3px}
+.track-actions{display:flex;gap:6px;flex-shrink:0}
+.small-button{border:1px solid #344864;background:#18263c;color:#dceaff;border-radius:8px;padding:7px 9px;font-size:10px;font-weight:800}
+.small-button:hover{border-color:#75e5ff77}
+.empty-state{padding:35px 15px;text-align:center;border:1px dashed #344763;border-radius:13px;color:var(--muted);font-size:12px}
+.empty-symbol{font-size:26px;color:#7f92b0;margin-bottom:8px}
+.player-panel{position:sticky;top:18px}
+.player-art{height:210px;border-radius:13px;margin-bottom:17px;display:grid;place-items:center;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 50%,#314b81,#151e38 56%,#0d1524)}
+.player-art:before,.player-art:after{content:"";position:absolute;border:1px solid #80dfff38;border-radius:50%;width:155px;height:155px;box-shadow:0 0 40px #6ddfff22}
+.player-art:after{width:115px;height:115px;border-color:#b69cff44}
+.player-art span{font-size:45px;color:#b7ecff;text-shadow:0 0 30px #75e5ff88;z-index:1}
+.now-label{font-size:9px;letter-spacing:1.8px;color:var(--cyan);font-weight:850}
+.now-title{font-size:15px;font-weight:850;margin:4px 0 2px;overflow-wrap:anywhere}
+.now-subtitle{font-size:11px;color:var(--muted)}
+.audio{width:100%;margin-top:16px}
+.audio input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+.seek-line{display:flex;gap:10px;align-items:center;margin:15px 0 4px}
+.seek-line input{flex:1;min-width:0}
+.time{font-size:10px;font-variant-numeric:tabular-nums;color:#91a3bd;min-width:34px}
+.player-controls{display:flex;align-items:center;justify-content:center;gap:17px;margin:9px 0 17px}
+.player-icon{height:34px;width:34px;border:1px solid #344762;background:#1a2840;color:#dbeaff;border-radius:50%;font-weight:800}
+.play-button{height:49px;width:49px;border:0;border-radius:50%;background:linear-gradient(145deg,#dffaff,#74e5ff 65%,#b9a5ff);color:#09121f;font-size:17px;box-shadow:0 6px 24px #75e5ff30}
+.volume-row{display:flex;align-items:center;gap:10px;color:#9cacc4;font-size:10px}
+.volume-row input{flex:1;max-width:110px;accent-color:var(--cyan)}
+.download-button{width:100%;margin-top:15px}
+.profile-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.8fr);gap:16px}
+.profile-banner{display:flex;align-items:center;gap:15px;padding:6px 0 20px;border-bottom:1px solid #ffffff14}
+.avatar{height:58px;width:58px;border-radius:17px;background:linear-gradient(145deg,#7ce8ff,#a38aff);display:grid;place-items:center;color:#0a1422;font-size:22px;font-weight:900}
+.profile-name{font-size:18px;font-weight:850}
+.profile-handle{font-size:11px;color:var(--muted)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
+.stat{padding:14px 12px;border:1px solid #ffffff13;background:#ffffff05;border-radius:12px}
+.stat-value{font-size:20px;font-weight:850;letter-spacing:-.6px}
+.stat-label{font-size:10px;color:var(--muted);margin-top:3px}
+.profile-detail{padding:12px 0;border-bottom:1px solid #ffffff12;display:flex;justify-content:space-between;gap:15px;font-size:11px}
+.profile-detail span{color:var(--muted)}
+.profile-detail strong{text-align:right;font-weight:700;overflow-wrap:anywhere}
+.footer{padding:15px 0 28px;color:#60728d;font-size:9px;letter-spacing:1.8px;text-align:center}
+@media(max-width:980px){.generate-layout,.library-layout,.profile-grid{grid-template-columns:1fr}.player-panel{position:static}.workspace{grid-template-columns:185px minmax(0,1fr);gap:15px}.app-wrap{padding:0 20px}}
+@media(max-width:680px){.app-wrap{padding:0 14px}.topbar{height:65px}.connection{font-size:10px;padding:7px 9px}.intro{padding:27px 0 19px}.workspace{grid-template-columns:1fr;gap:13px}.sidebar{position:static;display:flex;align-items:center;gap:5px;padding:6px;overflow-x:auto}.side-label,.side-divider,.host-card{display:none}.nav-button{width:auto;flex:1;justify-content:center;white-space:nowrap;padding:10px 8px;margin:0;font-size:11px}.nav-icon{display:none}.panel{padding:17px}.page-heading{align-items:flex-start;flex-direction:column}.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:11px 8px}.stat-value{font-size:17px}.track-card{gap:8px}.track-actions{gap:4px}.small-button{padding:7px}.auth-card{margin:35px 0 60px;padding:23px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">T</div><div>TJIM1<div class="brand-sub">AI MUSIC STUDIO</div></div></div>
+    <div class="top-right">
+      <div class="connection" id="connection"><span class="connection-dot"></span><span id="connectionText">Connecting to host</span></div>
+      <button class="text-button hidden" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div class="eyebrow">Local AI audio workspace</div>
+    <h1>Make something <span style="color:var(--cyan)">you can hear.</span></h1>
+    <p>Generate original instrumentals with MusicGen running on your own NVIDIA GPU. Your prompts and tracks stay on the Tjim1 host PC.</p>
+  </section>
+
+  <section class="auth-card" id="auth">
+    <h2 id="authTitle">Welcome to Tjim1</h2>
+    <p class="auth-copy" id="authSubtitle">Sign in to open your music studio.</p>
+    <div class="auth-tabs"><button id="loginTab" class="active">Sign in</button><button id="registerTab">Create account</button></div>
+    <label class="field-label" for="username">Username</label>
+    <input class="field" id="username" maxlength="24" autocomplete="username" placeholder="Your username">
+    <label class="field-label" for="password">Password</label>
+    <input class="field" id="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Your password">
+    <button class="primary auth-submit" id="authButton">Sign in</button>
+    <div class="auth-message" id="authMessage"></div>
+    <p class="auth-footnote">Passwords are hashed on the host PC. Sessions expire after 24 hours.</p>
+  </section>
+
+  <main class="workspace hidden" id="workspace">
+    <aside class="sidebar">
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-button active" data-tab="generate"><span class="nav-icon">✦</span>Generate</button>
+      <button class="nav-button" data-tab="library"><span class="nav-icon">♫</span>Library</button>
+      <button class="nav-button" data-tab="profile"><span class="nav-icon">◉</span>Profile</button>
+      <div class="side-divider"></div>
+      <div class="host-card"><div class="host-title">HOST STATUS</div><div class="host-detail" id="hostDetail">Checking local engine…</div></div>
+    </aside>
+
+    <div class="content">
+      <section class="page active" id="page-generate">
+        <div class="page-heading"><div><h2>Generate music</h2><p>Describe a sound. Tjim1 will create an instrumental track.</p></div><div class="pill"><span class="pill-dot"></span>MusicGen Small</div></div>
+        <div class="generate-layout">
+          <section class="panel">
+            <h3 class="panel-title">Describe your track</h3>
+            <p class="panel-description">Add a genre, mood, instruments, tempo and atmosphere.</p>
+            <label class="field-label" for="prompt">Music prompt</label>
+            <textarea class="field" id="prompt" maxlength="500" placeholder="Dreamy ambient electronic soundtrack, warm synth pads, gentle piano melody, soft pulsing bass, shimmering textures, peaceful and cinematic"></textarea>
+            <div class="prompt-meta"><span>Instrumental only · No vocals</span><span id="promptCount">0 / 500</span></div>
+            <div class="style-chips">
+              <button class="style-chip" data-prompt="Cinematic orchestral soundtrack, sweeping strings, deep percussion, emotional and uplifting">Cinematic</button>
+              <button class="style-chip" data-prompt="Relaxing lo-fi hip hop, mellow keys, dusty drums, warm vinyl atmosphere">Lo-fi</button>
+              <button class="style-chip" data-prompt="Energetic electronic synthwave, retro arpeggios, punchy drums, neon night drive">Synthwave</button>
+              <button class="style-chip" data-prompt="Peaceful ambient soundscape, soft evolving pads, delicate piano, spacious and calm">Ambient</button>
+              <button class="style-chip" data-prompt="Epic fantasy game soundtrack, adventurous orchestral melody, magical atmosphere">Fantasy</button>
+              <button class="style-chip" data-prompt="Upbeat funky electronic groove, bright bass, crisp drums, playful synths">Funky</button>
+            </div>
+            <div class="form-row">
+              <div><label class="field-label" for="seconds">Track length</label><select class="field" id="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option></select></div>
+              <div><label class="field-label" for="quality">Generation engine</label><input class="field" id="quality" value="MusicGen Small · Local GPU" disabled></div>
+            </div>
+            <button class="primary generate-button" id="go">Generate instrumental</button>
+            <div class="progress-panel hidden" id="progressPanel">
+              <div class="progress-top"><span class="progress-title" id="progressTitle">Preparing generation</span><span class="progress-percent" id="progressPercent">0%</span></div>
+              <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="progress-message" id="progressMessage">Waiting for the host PC…</div>
+              <div class="progress-extra" id="progressExtra">Your generation status will appear here.</div>
+            </div>
+            <div class="auth-message" id="generateMessage" aria-live="polite"></div>
+          </section>
+
+          <aside class="panel engine-panel">
+            <h3 class="panel-title">Generation engine</h3>
+            <p class="panel-description">Your local MusicGen environment</p>
+            <div class="engine-orb"></div>
+            <div class="spec-list">
+              <div class="spec-row"><span>Model</span><strong>MusicGen Small</strong></div>
+              <div class="spec-row"><span>Compute</span><strong id="gpuName">Detecting GPU…</strong></div>
+              <div class="spec-row"><span>Model state</span><strong id="modelState">Checking</strong></div>
+              <div class="spec-row"><span>Maximum duration</span><strong>60 seconds</strong></div>
+            </div>
+            <p class="panel-description" style="margin-top:15px">Generation runs locally on the host computer. Keep the Tjim1 engine running while a track is being created.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page" id="page-library">
+        <div class="page-heading"><div><h2>Your library</h2><p>Listen to, select and download your generated tracks.</p></div><button class="text-button" id="refreshLibrary">Refresh library</button></div>
+        <div class="library-layout">
+          <section class="panel">
+            <div class="library-toolbar"><input class="field search-field" id="trackSearch" placeholder="Search your tracks…" aria-label="Search tracks"></div>
+            <div id="trackList" class="track-list"><div class="empty-state"><div class="empty-symbol">♫</div>Your generated tracks will appear here.</div></div>
+          </section>
+          <section class="panel player-panel">
+            <div class="player-art"><span>♫</span></div>
+            <div class="now-label">NOW SELECTED</div>
+            <div class="now-title" id="playerTitle">Select a track</div>
+            <div class="now-subtitle" id="playerSubtitle">Your music player</div>
+            <audio id="audio" preload="metadata"></audio>
+            <div class="audio">
+              <div class="seek-line"><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span class="time" id="duration">0:00</span></div>
+              <div class="player-controls">
+                <button class="player-icon" id="restart" title="Restart track">↺</button>
+                <button class="play-button" id="playPause" title="Play">▶</button>
+                <button class="player-icon" id="stop" title="Stop">■</button>
+              </div>
+              <div class="volume-row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85"><span id="volumeValue">85%</span></div>
+            </div>
+            <button class="text-button download-button" id="download" disabled>Download WAV</button>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-profile">
+        <div class="page-heading"><div><h2>Your profile</h2><p>Account information and studio activity.</p></div></div>
+        <div class="profile-grid">
+          <section class="panel">
+            <div class="profile-banner"><div class="avatar" id="avatar">T</div><div><div class="profile-name" id="profileName">Loading profile…</div><div class="profile-handle" id="profileHandle">Tjim1 account</div></div></div>
+            <div class="stat-grid">
+              <div class="stat"><div class="stat-value" id="statTracks">—</div><div class="stat-label">Tracks created</div></div>
+              <div class="stat"><div class="stat-value" id="statMinutes">—</div><div class="stat-label">Minutes generated</div></div>
+              <div class="stat"><div class="stat-value" id="statStorage">—</div><div class="stat-label">Library storage</div></div>
+            </div>
+          </section>
+          <section class="panel">
+            <h3 class="panel-title">Account details</h3>
+            <p class="panel-description">Your account is stored on the Tjim1 host PC.</p>
+            <div style="margin-top:17px">
+              <div class="profile-detail"><span>Username</span><strong id="detailUsername">—</strong></div>
+              <div class="profile-detail"><span>Member since</span><strong id="detailCreated">—</strong></div>
+              <div class="profile-detail"><span>Generation model</span><strong>MusicGen Small</strong></div>
+              <div class="profile-detail"><span>Compute device</span><strong id="detailDevice">—</strong></div>
+              <div class="profile-detail"><span>Session duration</span><strong>24 hours</strong></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="footer">TJIM1 · LOCAL AI MUSIC GENERATION</footer>
+</div>
+
 <script>
-const $=id=>document.getElementById(id);
-const LOCAL_API="http://127.0.0.1:8765";
-let API=localStorage.getItem("tjim1_server")||"";
-if(!API||API.includes(".trycloudflare.com")){API=LOCAL_API;localStorage.setItem("tjim1_server",API)}
-let TOKEN=localStorage.getItem("tjim1_session")||"";
-let registering=false,currentBlob=null;
-function sayAuth(t,err=false){$("authMessage").textContent=t;$("authMessage").style.color=err?"#ff9999":"var(--muted)"}
-function base(){return API.replace(/\/+$/,"")}
-async function request(path,options={}){const headers={...(options.headers||{})};if(TOKEN)headers.Authorization="Bearer "+TOKEN;let r;try{r=await fetch(base()+path,{...options,headers})}catch(e){if(e instanceof TypeError)throw Error("Cannot reach Tjim1 on this PC. Start the Tjim1 engine in PowerShell, then refresh this page. ("+base()+")");throw e}let d;if((r.headers.get("content-type")||"").includes("application/json"))d=await r.json();else d=await r.blob();if(!r.ok)throw Error(d.error||"Server request failed ("+r.status+").");return d}
-function setMode(reg){registering=reg;$("loginTab").classList.toggle("active",!reg);$("registerTab").classList.toggle("active",reg);$("authTitle").textContent=reg?"Create your Tjim1 account":"Welcome to Tjim1";$("authSubtitle").textContent=reg?"Create an account to start making music.":"Log in to create and listen to your music.";$("authButton").textContent=reg?"Create account":"Log in";$("password").autocomplete=reg?"new-password":"current-password";sayAuth(reg?"Choose a username and a strong password.":"")}
-function showWorkspace(username){$("auth").classList.add("hidden");$("workspace").classList.remove("hidden");$("logout").classList.remove("hidden");$("status").textContent="â— Signed in as "+username;loadTracks()}
-function showLogin(message=""){TOKEN="";localStorage.removeItem("tjim1_session");$("workspace").classList.add("hidden");$("auth").classList.remove("hidden");$("logout").classList.add("hidden");$("status").textContent="â— Login required";if(message)sayAuth(message,true)}
-async function authenticate(){const username=$("username").value.trim(),password=$("password").value;if(!username||!password)return sayAuth("Enter your username and password.",true);$("authButton").disabled=true;$("authButton").textContent=registering?"Creating accountâ€¦":"Logging inâ€¦";try{const d=await request(registering?"/api/register":"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});TOKEN=d.token;localStorage.setItem("tjim1_session",TOKEN);$("password").value="";showWorkspace(d.username)}catch(e){sayAuth(e.message,true)}finally{$("authButton").disabled=false;$("authButton").textContent=registering?"Create account":"Log in"}}
-async function checkServer(){ $("status").textContent="Connecting to your PC...";try{const d=await request("/api/health");const gpu=d.gpu&&d.gpu.name?d.gpu.name:d.device;$("status").textContent="Connected Â· "+gpu;if(!TOKEN)sayAuth("Tjim1 is connected to your PC. Log in to continue.");return true}catch(e){$("status").textContent="Host offline";if(!TOKEN)sayAuth(e.message,true);setTimeout(checkServer,5000);return false}}
-async function checkSession(){if(!TOKEN)return;try{const d=await request("/api/status");showWorkspace(d.username)}catch(e){showLogin("Please log in again. "+e.message)}}
-async function loadTracks(){try{const list=await request("/api/tracks");$("tracks").innerHTML="";if(!list.length){$("tracks").textContent="No tracks yet.";return}for(const t of list){const item=document.createElement("div");item.className="track";const name=document.createElement("div");name.className="trackname";name.textContent=t.name+" Â· "+t.seconds+"s";const play=document.createElement("button");play.className="secondary";play.textContent="Play";play.onclick=()=>playTrack(t.url,t.name);item.append(name,play);$("tracks").append(item)}}catch(e){$("tracks").textContent=e.message;if(e.message.toLowerCase().includes("session"))showLogin(e.message)}}
-async function playTrack(url,name){try{const blob=await request(url);if(currentBlob)URL.revokeObjectURL(currentBlob);currentBlob=URL.createObjectURL(blob);$("player").src=currentBlob;$("trackname").textContent=name;$("result").className="result show";$("player").play().catch(()=>{})}catch(e){$("message").textContent=e.message}}
-$("loginTab").onclick=()=>setMode(false);$("registerTab").onclick=()=>setMode(true);$("authButton").onclick=authenticate;$("password").onkeydown=e=>{if(e.key==="Enter")authenticate()};$("username").onkeydown=e=>{if(e.key==="Enter")$("password").focus()};
-$("logout").onclick=async()=>{try{await request("/api/logout",{method:"POST"})}catch(e){}showLogin("You have been logged out.")};
-$("starter").onchange=()=>{if($("starter").value)$("prompt").value=$("starter").value};
-$("go").onclick=async()=>{const prompt=$("prompt").value.trim();if(!prompt)return $("message").textContent="Describe the music first.";$("go").disabled=true;$("go").textContent="Generatingâ€¦";$("result").className="result";$("message").textContent="Preparing MusicGen on your host GPU. Longer tracks can take a little while.";try{const d=await request("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,seconds:+$("seconds").value})});await playTrack(d.url,d.name);$("message").textContent="Your instrumental is ready. Play it or download the WAV.";await loadTracks()}catch(e){$("message").textContent=e.message;if(e.message.toLowerCase().includes("session"))showLogin(e.message)}finally{$("go").disabled=false;$("go").textContent="âœ¦ Generate instrumental"}};
-$("download").onclick=()=>{if(!currentBlob)return;const a=document.createElement("a");a.href=currentBlob;a.download=$("trackname").textContent.replace(/[^a-z0-9._-]/gi,"_")+".wav";a.click()};
-checkServer().then(connected=>{if(connected)checkSession()});
-</script></body></html>
+const $ = id => document.getElementById(id);
+const LOCAL_API = "http://127.0.0.1:8765";
+let API = localStorage.getItem("tjim1_server") || "";
+if (!API || API.includes(".trycloudflare.com")) {
+  API = LOCAL_API;
+  localStorage.setItem("tjim1_server", API);
+}
+let TOKEN = localStorage.getItem("tjim1_session") || "";
+let registering = false;
+let tracks = [];
+let currentTrack = null;
+let currentBlob = null;
+let activeJobId = localStorage.getItem("tjim1_active_job") || "";
+let polling = false;
+
+function apiBase() { return API.replace(/\/+$/, ""); }
+function setConnection(state, text) {
+  $("connection").className = "connection " + state;
+  $("connectionText").textContent = text;
+}
+function setAuthMessage(text, error = false) {
+  $("authMessage").textContent = text;
+  $("authMessage").style.color = error ? "var(--red)" : "var(--muted)";
+}
+function setGenerateMessage(text, error = false) {
+  $("generateMessage").textContent = text;
+  $("generateMessage").style.color = error ? "var(--red)" : "var(--muted)";
+}
+async function request(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (TOKEN) headers.Authorization = "Bearer " + TOKEN;
+  let response;
+  try {
+    response = await fetch(apiBase() + path, { ...options, headers });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("Cannot reach Tjim1 on this PC. Start the local engine and refresh this page.");
+    }
+    throw error;
+  }
+  const type = response.headers.get("content-type") || "";
+  const data = type.includes("application/json") ? await response.json() : await response.blob();
+  if (!response.ok) throw new Error(data.error || "Server request failed (" + response.status + ").");
+  return data;
+}
+
+function setAuthMode(createAccount) {
+  registering = createAccount;
+  $("loginTab").classList.toggle("active", !createAccount);
+  $("registerTab").classList.toggle("active", createAccount);
+  $("authTitle").textContent = createAccount ? "Create your account" : "Welcome to Tjim1";
+  $("authSubtitle").textContent = createAccount ? "Set up an account for your personal music library." : "Sign in to open your music studio.";
+  $("authButton").textContent = createAccount ? "Create account" : "Sign in";
+  $("password").autocomplete = createAccount ? "new-password" : "current-password";
+  setAuthMessage(createAccount ? "Use a username and a password of at least 10 characters." : "");
+}
+async function authenticate() {
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  if (!username || !password) return setAuthMessage("Enter your username and password.", true);
+  $("authButton").disabled = true;
+  $("authButton").textContent = registering ? "Creating account…" : "Signing in…";
+  try {
+    const data = await request(registering ? "/api/register" : "/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    TOKEN = data.token;
+    localStorage.setItem("tjim1_session", TOKEN);
+    $("password").value = "";
+    showWorkspace(data.username);
+  } catch (error) {
+    setAuthMessage(error.message, true);
+  } finally {
+    $("authButton").disabled = false;
+    $("authButton").textContent = registering ? "Create account" : "Sign in";
+  }
+}
+function showWorkspace(username) {
+  $("auth").classList.add("hidden");
+  $("workspace").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  $("hostDetail").textContent = "Signed in as " + username + ".";
+  $("profileName").textContent = username;
+  $("profileHandle").textContent = "Tjim1 account";
+  $("avatar").textContent = username.slice(0, 1).toUpperCase();
+  loadProfile();
+  loadTracks();
+  if (activeJobId) resumeGeneration(activeJobId);
+}
+function showLogin(message = "") {
+  TOKEN = "";
+  localStorage.removeItem("tjim1_session");
+  localStorage.removeItem("tjim1_active_job");
+  activeJobId = "";
+  $("workspace").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+  $("logout").classList.add("hidden");
+  setAuthMessage(message, Boolean(message));
+}
+async function checkServer() {
+  setConnection("", "Connecting to host");
+  try {
+    const data = await request("/api/health");
+    const gpu = data.gpu && data.gpu.name ? data.gpu.name : data.device;
+    setConnection("online", "Connected · " + gpu);
+    $("hostDetail").textContent = gpu + " · " + (data.loaded ? "model ready" : "model not loaded");
+    $("gpuName").textContent = gpu || "Unavailable";
+    $("modelState").textContent = data.loaded ? "Ready" : (data.loading ? "Loading" : "Unavailable");
+    return true;
+  } catch (error) {
+    setConnection("offline", "Host unavailable");
+    $("hostDetail").textContent = "Start the Tjim1 engine on this computer.";
+    $("gpuName").textContent = "Not connected";
+    $("modelState").textContent = "Offline";
+    setAuthMessage(error.message, true);
+    setTimeout(checkServer, 5000);
+    return false;
+  }
+}
+async function checkSession() {
+  if (!TOKEN) return;
+  try {
+    const data = await request("/api/status");
+    showWorkspace(data.username);
+  } catch (error) {
+    showLogin("Your session is no longer valid. Please sign in again.");
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.tab === tab));
+  document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === "page-" + tab));
+  if (tab === "library") loadTracks();
+  if (tab === "profile") loadProfile();
+}
+document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return "0:00";
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return minutes + ":" + rest;
+}
+function formatDate(value) {
+  if (!value) return "Unknown";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function formatBytes(bytes) {
+  if (!bytes) return "0 MB";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+  return (bytes / 1024 / 1024).toFixed(1) + " MB";
+}
+function renderTracks() {
+  const query = $("trackSearch").value.trim().toLowerCase();
+  const visible = tracks.filter(track => track.name.toLowerCase().includes(query));
+  const list = $("trackList");
+  list.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.innerHTML = '<div class="empty-symbol">♫</div>' + (tracks.length ? "No tracks match your search." : "Your generated tracks will appear here.");
+    list.append(empty);
+    return;
+  }
+  for (const track of visible) {
+    const item = document.createElement("div");
+    item.className = "track-card";
+    const art = document.createElement("div");
+    art.className = "track-art";
+    art.textContent = "♫";
+    const info = document.createElement("div");
+    info.className = "track-info";
+    const name = document.createElement("div");
+    name.className = "track-name";
+    name.textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
+    const detail = document.createElement("div");
+    detail.className = "track-detail";
+    detail.textContent = formatTime(track.seconds) + " · " + formatDate(track.created);
+    info.append(name, detail);
+    const actions = document.createElement("div");
+    actions.className = "track-actions";
+    const play = document.createElement("button");
+    play.className = "small-button";
+    play.textContent = "Play";
+    play.addEventListener("click", () => playTrack(track));
+    const download = document.createElement("button");
+    download.className = "small-button";
+    download.textContent = "Save";
+    download.addEventListener("click", () => downloadTrack(track));
+    actions.append(play, download);
+    item.append(art, info, actions);
+    list.append(item);
+  }
+}
+async function loadTracks() {
+  try {
+    tracks = await request("/api/tracks");
+    renderTracks();
+  } catch (error) {
+    $("trackList").innerHTML = "";
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = error.message;
+    $("trackList").append(empty);
+    if (/session|log in/i.test(error.message)) showLogin(error.message);
+  }
+}
+
+async function playTrack(track, autoPlay = true) {
+  try {
+    const blob = await request(track.url);
+    if (currentBlob) URL.revokeObjectURL(currentBlob);
+    currentBlob = URL.createObjectURL(blob);
+    currentTrack = track;
+    const audio = $("audio");
+    audio.src = currentBlob;
+    $("playerTitle").textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
+    $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
+    $("download").disabled = false;
+    $("seek").value = 0;
+    $("currentTime").textContent = "0:00";
+    $("duration").textContent = formatTime(track.seconds);
+    if (autoPlay) await audio.play();
+    updatePlayButton();
+  } catch (error) {
+    setGenerateMessage(error.message, true);
+  }
+}
+async function downloadTrack(track) {
+  try {
+    const blob = await request(track.url);
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = track.name;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    setGenerateMessage(error.message, true);
+  }
+}
+function updatePlayButton() {
+  const playing = !$("audio").paused && !$("audio").ended;
+  $("playPause").textContent = playing ? "Ⅱ" : "▶";
+  $("playPause").title = playing ? "Pause" : "Play";
+}
+$("playPause").addEventListener("click", () => {
+  const audio = $("audio");
+  if (!audio.src) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+});
+$("restart").addEventListener("click", () => {
+  if (!$("audio").src) return;
+  $("audio").currentTime = 0;
+  $("audio").play().catch(() => {});
+});
+$("stop").addEventListener("click", () => {
+  $("audio").pause();
+  $("audio").currentTime = 0;
+});
+$("audio").addEventListener("play", updatePlayButton);
+$("audio").addEventListener("pause", updatePlayButton);
+$("audio").addEventListener("ended", updatePlayButton);
+$("audio").addEventListener("loadedmetadata", () => {
+  $("duration").textContent = formatTime($("audio").duration);
+});
+$("audio").addEventListener("timeupdate", () => {
+  const audio = $("audio");
+  $("currentTime").textContent = formatTime(audio.currentTime);
+  $("duration").textContent = formatTime(audio.duration);
+  if (Number.isFinite(audio.duration) && audio.duration > 0) $("seek").value = String(audio.currentTime / audio.duration * 1000);
+});
+$("seek").addEventListener("input", () => {
+  const audio = $("audio");
+  if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Number($("seek").value) / 1000 * audio.duration;
+});
+$("volume").addEventListener("input", () => {
+  $("audio").volume = Number($("volume").value);
+  $("volumeValue").textContent = Math.round($("audio").volume * 100) + "%";
+});
+$("audio").volume = 0.85;
+$("download").addEventListener("click", () => {
+  if (currentTrack) downloadTrack(currentTrack);
+});
+
+async function loadProfile() {
+  try {
+    const data = await request("/api/profile");
+    $("profileName").textContent = data.username;
+    $("profileHandle").textContent = "Tjim1 account";
+    $("avatar").textContent = data.username.slice(0, 1).toUpperCase();
+    $("statTracks").textContent = data.tracks;
+    $("statMinutes").textContent = (data.seconds_generated / 60).toFixed(1);
+    $("statStorage").textContent = formatBytes(data.storage_bytes);
+    $("detailUsername").textContent = data.username;
+    $("detailCreated").textContent = formatDate(data.created_at);
+    $("detailDevice").textContent = data.device || "Unknown";
+  } catch (error) {
+    $("profileName").textContent = "Profile unavailable";
+    $("profileHandle").textContent = error.message;
+  }
+}
+
+function updateProgress(data) {
+  $("progressPanel").classList.remove("hidden");
+  $("progressTitle").textContent = data.status === "saving" ? "Finalising track" :
+    data.status === "loading" ? "Preparing model" :
+    data.status === "completed" ? "Generation complete" :
+    data.status === "error" ? "Generation failed" : "Generating your track";
+  const percent = Math.max(0, Math.min(100, Number(data.progress) || 0));
+  $("progressPercent").textContent = Math.round(percent) + "%";
+  $("progressFill").style.width = percent + "%";
+  $("progressMessage").textContent = data.message || "Working…";
+  $("progressExtra").textContent = data.segment && data.segments_total
+    ? "Segment " + data.segment + " of " + data.segments_total + " · " + Math.round(data.segment_progress || 0) + "% of this segment"
+    : "Progress is reported by the MusicGen generation process.";
+  $("progressTrack").classList.toggle("progress-indeterminate", data.status === "loading");
+}
+function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+async function resumeGeneration(jobId) {
+  if (polling) return;
+  polling = true;
+  $("go").disabled = true;
+  $("go").textContent = "Generation running…";
+  $("progressPanel").classList.remove("hidden");
+  try {
+    while (activeJobId === jobId) {
+      const data = await request("/api/generation/" + encodeURIComponent(jobId));
+      updateProgress(data);
+      if (data.status === "completed") {
+        localStorage.removeItem("tjim1_active_job");
+        activeJobId = "";
+        setGenerateMessage("Your instrumental is ready. It has been added to your library.");
+        await loadTracks();
+        const newTrack = tracks.find(track => track.name === data.track.name) || {
+          name: data.track.name, url: data.track.url, seconds: data.track.seconds
+        };
+        switchTab("library");
+        await playTrack(newTrack);
+        break;
+      }
+      if (data.status === "error") {
+        localStorage.removeItem("tjim1_active_job");
+        activeJobId = "";
+        setGenerateMessage(data.message, true);
+        break;
+      }
+      await delay(850);
+    }
+  } catch (error) {
+    setGenerateMessage(error.message, true);
+    if (/generation job not found/i.test(error.message)) {
+      activeJobId = "";
+      localStorage.removeItem("tjim1_active_job");
+      updateProgress({ status: "error", progress: 0, message: "The previous generation job is no longer available. Start a new track." });
+    }
+    if (/session|log in/i.test(error.message)) showLogin(error.message);
+  } finally {
+    polling = false;
+    $("go").disabled = false;
+    $("go").textContent = "Generate instrumental";
+  }
+}
+async function startGeneration() {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) return setGenerateMessage("Describe the music you want to create.", true);
+  if (activeJobId) return setGenerateMessage("A generation is already running.", true);
+  $("go").disabled = true;
+  $("go").textContent = "Starting generation…";
+  $("progressPanel").classList.remove("hidden");
+  updateProgress({ status: "queued", progress: 0, message: "Sending your prompt to the host PC…" });
+  setGenerateMessage("");
+  try {
+    const data = await request("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, seconds: Number($("seconds").value) })
+    });
+    activeJobId = data.job_id;
+    localStorage.setItem("tjim1_active_job", activeJobId);
+    $("go").disabled = false;
+    await resumeGeneration(activeJobId);
+  } catch (error) {
+    setGenerateMessage(error.message, true);
+    $("go").disabled = false;
+    $("go").textContent = "Generate instrumental";
+    $("progressMessage").textContent = error.message;
+  }
+}
+
+$("loginTab").addEventListener("click", () => setAuthMode(false));
+$("registerTab").addEventListener("click", () => setAuthMode(true));
+$("authButton").addEventListener("click", authenticate);
+$("password").addEventListener("keydown", event => { if (event.key === "Enter") authenticate(); });
+$("username").addEventListener("keydown", event => { if (event.key === "Enter") $("password").focus(); });
+$("logout").addEventListener("click", async () => {
+  try { await request("/api/logout", { method: "POST" }); } catch (_) {}
+  showLogin("You have signed out.");
+});
+$("go").addEventListener("click", startGeneration);
+$("prompt").addEventListener("input", () => { $("promptCount").textContent = $("prompt").value.length + " / 500"; });
+document.querySelectorAll(".style-chip").forEach(button => button.addEventListener("click", () => {
+  $("prompt").value = button.dataset.prompt;
+  $("promptCount").textContent = $("prompt").value.length + " / 500";
+  document.querySelectorAll(".style-chip").forEach(chip => chip.classList.toggle("active", chip === button));
+}));
+$("trackSearch").addEventListener("input", renderTracks);
+$("refreshLibrary").addEventListener("click", loadTracks);
+
+(async function init() {
+  const connected = await checkServer();
+  if (connected) await checkSession();
+})();
+</script>
+</body>
+</html>

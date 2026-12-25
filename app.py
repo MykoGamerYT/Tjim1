@@ -178,6 +178,30 @@ def status():
                     "busy": generation_lock.locked(), "error": load_error,
                     "mode": "instrumental", "max_seconds": 60})
 
+
+@app.get("/api/profile")
+def profile():
+    with db() as con:
+        user = con.execute(
+            "SELECT username,created_at FROM users WHERE id=?", (g.user_id,)
+        ).fetchone()
+        stats = con.execute(
+            """SELECT COUNT(*) AS tracks, COALESCE(SUM(seconds),0) AS seconds,
+                      COALESCE(SUM(bytes),0) AS bytes
+               FROM tracks WHERE user_id=?""", (g.user_id,)
+        ).fetchone()
+    if user is None:
+        return jsonify({"error": "Account not found."}), 404
+    return jsonify({
+        "username": user["username"],
+        "created_at": user["created_at"],
+        "tracks": stats["tracks"],
+        "seconds_generated": round(stats["seconds"], 1),
+        "storage_bytes": stats["bytes"],
+        "engine": "MusicGen Small",
+        "device": DEVICE_NAME
+    })
+
 @app.get("/api/tracks")
 def tracks():
     with db() as con:
@@ -204,6 +228,25 @@ model_lock = threading.Lock()
 generation_lock = threading.Lock()
 loading = False
 load_error = None
+
+
+generation_jobs = {}
+generation_jobs_lock = threading.Lock()
+
+def update_generation_job(job_id, **changes):
+    with generation_jobs_lock:
+        job = generation_jobs.get(job_id)
+        if job is not None:
+            job.update(changes)
+
+@app.get("/api/generation/<job_id>")
+def generation_status(job_id):
+    with generation_jobs_lock:
+        job = generation_jobs.get(job_id)
+        if job is None or job["user_id"] != g.user_id:
+            return jsonify({"error": "Generation job not found."}), 404
+        visible = {key: value for key, value in job.items() if key != "user_id"}
+    return jsonify(visible)
 
 @app.get("/api/health")
 def health():
@@ -260,13 +303,118 @@ def load_model():
         finally:
             loading = False
 
-def generate_segment(prompt, seconds):
+def generate_segment(prompt, seconds, progress_callback=None):
     inputs = processor(text=[prompt + ", instrumental music, no vocals, no singing, no speech"],
                        padding=True, return_tensors="pt")
     inputs = inputs.to(DEVICE)
+    target_tokens = seconds * 50
     with torch.inference_mode():
-        output = model.generate(**inputs, do_sample=True, guidance_scale=3, max_new_tokens=seconds * 50)
+        if progress_callback is None:
+            output = model.generate(**inputs, do_sample=True, guidance_scale=3,
+                                    max_new_tokens=target_tokens)
+        else:
+            from transformers import StoppingCriteria, StoppingCriteriaList
+
+            decoder_start_length = 1
+
+            class TokenProgress(StoppingCriteria):
+                def __call__(self, input_ids, scores, **kwargs):
+                    generated = max(0, input_ids.shape[-1] - decoder_start_length)
+                    progress_callback(min(1.0, generated / target_tokens))
+                    return False
+
+            output = model.generate(
+                **inputs,
+                do_sample=True,
+                guidance_scale=3,
+                max_new_tokens=target_tokens,
+                stopping_criteria=StoppingCriteriaList([TokenProgress()])
+            )
+    if progress_callback:
+        progress_callback(1.0)
     return output[0].detach().cpu().numpy().T
+
+
+def run_generation_job(job_id, user_id, prompt, seconds):
+    try:
+        update_generation_job(job_id, status="loading", progress=3,
+                              message="Preparing the MusicGen model…")
+        load_model()
+        sample_rate = int(processor.feature_extractor.sampling_rate)
+        segments = []
+        remaining = seconds
+        index = 0
+        total_segments = (seconds + 29) // 30
+
+        while remaining > 0:
+            length = min(30, remaining)
+            segment_number = index + 1
+            segment_prompt = prompt if index == 0 else (
+                prompt + ", same musical style and instrumentation, a natural continuation"
+            )
+            base_progress = 8 + (index / total_segments) * 82
+            segment_span = 82 / total_segments
+            update_generation_job(
+                job_id, status="generating", progress=round(base_progress, 1),
+                segment=segment_number, segments_total=total_segments,
+                segment_progress=0,
+                message=f"Generating segment {segment_number} of {total_segments}…"
+            )
+
+            def report_segment_progress(fraction):
+                progress = base_progress + fraction * segment_span
+                update_generation_job(
+                    job_id, status="generating", progress=round(progress, 1),
+                    segment=segment_number, segments_total=total_segments,
+                    segment_progress=round(fraction * 100, 1),
+                    message=f"Generating segment {segment_number} of {total_segments}…"
+                )
+
+            app.logger.info("Generating segment %s (%s seconds)", segment_number, length)
+            segments.append(generate_segment(segment_prompt, length, report_segment_progress))
+            remaining -= length
+            index += 1
+
+        update_generation_job(job_id, status="saving", progress=94,
+                              message="Finishing and saving the audio file…")
+        waveform = np.concatenate(segments, axis=0) if len(segments) > 1 else segments[0]
+        if len(segments) > 1:
+            fade = max(1, int(sample_rate * 0.18))
+            midpoint = segments[0].shape[0]
+            left, right = max(0, midpoint - fade), min(waveform.shape[0], midpoint + fade)
+            count = right - left
+            if count > 1:
+                ramp = np.linspace(1.0, 0.0, count, dtype=np.float32)
+                waveform[left:right, :] *= (0.65 + 0.35 * np.abs(2 * ramp - 1))[:, None]
+
+        filename = f"tjim1_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.wav"
+        output_path = AUDIO_DIR / filename
+        sf.write(output_path, waveform, sample_rate, subtype="PCM_16")
+        actual = waveform.shape[0] / sample_rate
+        created = datetime.now(timezone.utc).isoformat(timespec="minutes")
+        with db() as con:
+            con.execute(
+                "INSERT INTO tracks(filename,user_id,created_at,seconds,bytes) VALUES(?,?,?,?,?)",
+                (filename, user_id, created, round(actual, 2), output_path.stat().st_size)
+            )
+
+        update_generation_job(
+            job_id, status="completed", progress=100, message="Your track is ready.",
+            track={
+                "name": filename, "url": f"/audio/{filename}",
+                "sample_rate": sample_rate, "seconds": round(actual, 2)
+            }
+        )
+    except Exception as exc:
+        app.logger.exception("Music generation failed")
+        update_generation_job(
+            job_id, status="error", progress=0,
+            message="Music generation failed. Check the host PC console for details.",
+            error_type=type(exc).__name__
+        )
+    finally:
+        generation_lock.release()
+
 
 @app.post("/api/generate")
 def generate():
@@ -284,44 +432,32 @@ def generate():
         return jsonify({"error": "Choose 15, 30, 45 or 60 seconds."}), 400
     if not generation_lock.acquire(blocking=False):
         return jsonify({"error": "Tjim1 is busy making another track. Please wait."}), 409
+
+    job_id = uuid.uuid4().hex
+    with generation_jobs_lock:
+        generation_jobs[job_id] = {
+            "user_id": g.user_id, "status": "queued", "progress": 0,
+            "message": "Your request is queued on the host PC.",
+            "segment": 0, "segments_total": (seconds + 29) // 30,
+            "segment_progress": 0, "created_at": datetime.now(timezone.utc).isoformat()
+        }
     try:
-        load_model()
-        sample_rate = int(processor.feature_extractor.sampling_rate)
-        segments = []
-        remaining = seconds
-        index = 0
-        while remaining > 0:
-            length = min(30, remaining)
-            segment_prompt = prompt if index == 0 else prompt + ", same musical style and instrumentation, a natural continuation"
-            app.logger.info("Generating segment %s (%s seconds)", index + 1, length)
-            segments.append(generate_segment(segment_prompt, length))
-            remaining -= length
-            index += 1
-        waveform = np.concatenate(segments, axis=0) if len(segments) > 1 else segments[0]
-        if len(segments) > 1:
-            fade = max(1, int(sample_rate * 0.18))
-            midpoint = segments[0].shape[0]
-            left, right = max(0, midpoint - fade), min(waveform.shape[0], midpoint + fade)
-            count = right - left
-            if count > 1:
-                ramp = np.linspace(1.0, 0.0, count, dtype=np.float32)
-                waveform[left:right, :] *= (0.65 + 0.35 * np.abs(2 * ramp - 1))[:, None]
-        filename = f"tjim1_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.wav"
-        output_path = AUDIO_DIR / filename
-        sf.write(output_path, waveform, sample_rate, subtype="PCM_16")
-        actual = waveform.shape[0] / sample_rate
-        created = datetime.now(timezone.utc).isoformat(timespec="minutes")
-        with db() as con:
-            con.execute("INSERT INTO tracks(filename,user_id,created_at,seconds,bytes) VALUES(?,?,?,?,?)",
-                        (filename, g.user_id, created, round(actual, 2), output_path.stat().st_size))
-        return jsonify({"ok": True, "name": filename, "url": f"/audio/{filename}",
-                        "sample_rate": sample_rate, "seconds_requested": seconds,
-                        "seconds_actual": round(actual, 2), "segments": len(segments)})
+        worker = threading.Thread(
+            target=run_generation_job,
+            args=(job_id, g.user_id, prompt, seconds),
+            name=f"Tjim1-generation-{job_id[:8]}",
+            daemon=True
+        )
+        worker.start()
     except Exception:
-        app.logger.exception("Music generation failed")
-        return jsonify({"error": "Music generation failed. Check the host PC console for details."}), 500
-    finally:
         generation_lock.release()
+        with generation_jobs_lock:
+            generation_jobs.pop(job_id, None)
+        app.logger.exception("Could not start generation worker")
+        return jsonify({"error": "Could not start the generation task."}), 500
+
+    return jsonify({"ok": True, "job_id": job_id}), 202
+
 
 if __name__ == "__main__":
     print("Tjim1 instrumental engine: http://127.0.0.1:8765/")
