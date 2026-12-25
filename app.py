@@ -16,6 +16,7 @@ os.environ.setdefault("HF_HOME", r"D:\Tjim1-HFCache")
 AUDIO_DIR = ROOT / "generated"
 AUDIO_DIR.mkdir(exist_ok=True)
 DB_PATH = ROOT / "tjim1_accounts.sqlite3"
+APP_VERSION = "1.2"
 MODEL_ID = "facebook/musicgen-medium"
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 DEVICE_NAME = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
@@ -227,7 +228,7 @@ def status():
                     "allocated_memory_mb": round(torch.cuda.memory_allocated(0) / 1024**2),
                     "reserved_memory_mb": round(torch.cuda.memory_reserved(0) / 1024**2)}
     return jsonify({"ok": True, "username": user["username"] if user else "user",
-                    "engine": "MusicGen Medium", "device": DEVICE_NAME, "gpu": gpu_info,
+                    "version": APP_VERSION, "engine": "MusicGen Medium", "device": DEVICE_NAME, "gpu": gpu_info,
                     "model_parameters": model_parameters, "model_weight_mib": round(model_weight_bytes / 1024**2, 1),
                     "loaded": model is not None, "loading": loading,
                     "busy": generation_lock.locked(), "error": load_error,
@@ -253,6 +254,7 @@ def profile():
         "tracks": stats["tracks"],
         "seconds_generated": round(stats["seconds"], 1),
         "storage_bytes": stats["bytes"],
+        "version": APP_VERSION,
         "engine": "MusicGen Medium",
         "device": DEVICE_NAME
     })
@@ -379,6 +381,7 @@ def health():
         }
     return jsonify({
         "ok": True,
+        "version": APP_VERSION,
         "engine": "MusicGen Medium",
         "device": DEVICE_NAME,
         "gpu": gpu_info,

@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 Write-Host ""
-Write-Host "TJIM1 MUSIC AI - LOCAL NVIDIA GPU ENGINE" -ForegroundColor Cyan
+Write-Host "TJIM 1.2 - LOCAL NVIDIA GPU ENGINE" -ForegroundColor Cyan
 if (-not (Test-Path $python)) {
     throw "Tjim1 Python environment not found at $python. Restore the project environment before starting; this script will not replace it."
 }
