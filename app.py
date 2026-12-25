@@ -12,6 +12,8 @@ AUDIO_DIR = ROOT / "generated"
 AUDIO_DIR.mkdir(exist_ok=True)
 DB_PATH = ROOT / "tjim1_accounts.sqlite3"
 MODEL_ID = "facebook/musicgen-small"
+DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+DEVICE_NAME = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
 ALLOWED_SECONDS = (15, 30, 45, 60)
 SESSION_HOURS = 24
 
@@ -85,7 +87,7 @@ def authenticate():
     g.user_id = None
     if request.method == "OPTIONS":
         return None
-    if request.path in ("/api/register", "/api/login") or not request.path.startswith(("/api/", "/audio/")):
+    if request.path in ("/api/register", "/api/login", "/api/health") or not request.path.startswith(("/api/", "/audio/")):
         return None
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
@@ -114,7 +116,7 @@ def register():
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
     if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
-        return jsonify({"error": "Username must be 3–24 characters: letters, numbers or underscores."}), 400
+        return jsonify({"error": "Username must be 3-24 characters: letters, numbers or underscores."}), 400
     if len(password) < 10 or len(password) > 128:
         return jsonify({"error": "Password must be between 10 and 128 characters."}), 400
     salt = secrets.token_bytes(16)
@@ -146,6 +148,11 @@ def login():
         return jsonify({"error": "Incorrect username or password."}), 401
     return jsonify({"ok": True, "username": row["username"], "token": issue_session(row["id"]), "expires_in": SESSION_HOURS * 3600})
 
+@app.route("/api/login", methods=["OPTIONS"])
+@app.route("/api/register", methods=["OPTIONS"])
+def auth_preflight():
+    return "", 204
+
 @app.post("/api/logout")
 def logout():
     token = request.headers.get("Authorization", "")[7:].strip()
@@ -158,9 +165,17 @@ def logout():
 def status():
     with db() as con:
         user = con.execute("SELECT username FROM users WHERE id=?", (g.user_id,)).fetchone()
+    gpu_info = None
+    if torch.cuda.is_available():
+        props = torch.cuda.get_device_properties(0)
+        gpu_info = {"name": props.name, "total_memory_mb": round(props.total_memory / 1024**2),
+                    "allocated_memory_mb": round(torch.cuda.memory_allocated(0) / 1024**2),
+                    "reserved_memory_mb": round(torch.cuda.memory_reserved(0) / 1024**2)}
     return jsonify({"ok": True, "username": user["username"] if user else "user",
-                    "engine": "MusicGen Small", "device": "CPU", "loaded": model is not None,
-                    "loading": loading, "busy": generation_lock.locked(), "error": load_error,
+                    "engine": "MusicGen Small", "device": DEVICE_NAME, "gpu": gpu_info,
+                    "model_parameters": model_parameters, "model_weight_mib": round(model_weight_bytes / 1024**2, 1),
+                    "loaded": model is not None, "loading": loading,
+                    "busy": generation_lock.locked(), "error": load_error,
                     "mode": "instrumental", "max_seconds": 60})
 
 @app.get("/api/tracks")
@@ -183,13 +198,37 @@ def audio(filename):
 
 model = None
 processor = None
+model_parameters = 0
+model_weight_bytes = 0
 model_lock = threading.Lock()
 generation_lock = threading.Lock()
 loading = False
 load_error = None
 
+@app.get("/api/health")
+def health():
+    gpu_info = None
+    if torch.cuda.is_available():
+        props = torch.cuda.get_device_properties(0)
+        gpu_info = {
+            "name": props.name,
+            "total_memory_mb": round(props.total_memory / 1024**2),
+            "allocated_memory_mb": round(torch.cuda.memory_allocated(0) / 1024**2),
+            "reserved_memory_mb": round(torch.cuda.memory_reserved(0) / 1024**2)
+        }
+    return jsonify({
+        "ok": True,
+        "engine": "MusicGen Small",
+        "device": DEVICE_NAME,
+        "gpu": gpu_info,
+        "loaded": model is not None,
+        "loading": loading,
+        "model_parameters": model_parameters,
+        "model_weight_mib": round(model_weight_bytes / 1024**2, 1)
+    })
+
 def load_model():
-    global model, processor, loading, load_error
+    global model, processor, loading, load_error, model_parameters, model_weight_bytes
     if model is not None:
         return
     with model_lock:
@@ -203,8 +242,14 @@ def load_model():
             processor = AutoProcessor.from_pretrained(MODEL_ID)
             model = MusicgenForConditionalGeneration.from_pretrained(
                 MODEL_ID, torch_dtype=torch.float32, low_cpu_mem_usage=True)
-            model.to("cpu")
+            app.logger.info("Loading MusicGen on %s", DEVICE_NAME)
+            model.to(DEVICE)
             model.eval()
+            model_parameters = sum(p.numel() for p in model.parameters())
+            model_weight_bytes = sum(p.numel() * p.element_size() for p in model.parameters())
+            vram = torch.cuda.memory_allocated(0) / 1024**2 if torch.cuda.is_available() else 0
+            app.logger.info("MusicGen loaded on %s | parameters=%s | weights=%.2f GiB | VRAM allocated=%.0f MiB",
+                            DEVICE_NAME, f"{model_parameters:,}", model_weight_bytes / 1024**3, vram)
         except Exception as exc:
             load_error = f"{type(exc).__name__}: {exc}"
             raise
@@ -214,6 +259,7 @@ def load_model():
 def generate_segment(prompt, seconds):
     inputs = processor(text=[prompt + ", instrumental music, no vocals, no singing, no speech"],
                        padding=True, return_tensors="pt")
+    inputs = inputs.to(DEVICE)
     with torch.inference_mode():
         output = model.generate(**inputs, do_sample=True, guidance_scale=3, max_new_tokens=seconds * 50)
     return output[0].detach().cpu().numpy().T
@@ -275,5 +321,10 @@ def generate():
 
 if __name__ == "__main__":
     print("Tjim1 instrumental engine: http://127.0.0.1:8765/")
+    print(f"Compute device: {DEVICE_NAME}")
+    if torch.cuda.is_available():
+        print(f"GPU VRAM: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.2f} GiB")
     print("Account login is enabled. Passwords are hashed locally; sessions expire after 24 hours.")
+    app.logger.setLevel("INFO")
+    load_model()
     app.run(host="127.0.0.1", port=8765, threaded=True)

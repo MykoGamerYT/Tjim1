@@ -1,5 +1,13 @@
+# Local credentials and account data
 tjim1_access_key.txt
+*.sqlite3
+*.sqlite3-*
+*.db
+.env
+.env.*
+# Local Python and generated audio
 .venv/
-generated/*.wav
 __pycache__/
 *.pyc
+generated/
+logs/
