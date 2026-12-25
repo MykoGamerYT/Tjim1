@@ -288,10 +288,22 @@ select.field{appearance:auto}
 
 <script>
 const $ = id => document.getElementById(id);
-const LOCAL_API = "http://127.0.0.1:8765";
-let API = localStorage.getItem("tjim1_server") || "";
-if (!API || API.includes(".trycloudflare.com")) {
-  API = LOCAL_API;
+let API = "";
+async function configureApi() {
+  const isGitHubPages = location.hostname === "mykogameryt.github.io";
+  if (isGitHubPages) {
+    const response = await fetch("./api-config.json?cb=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error("The Tjim1 host has not published its public connection address yet.");
+    }
+    const config = await response.json();
+    if (typeof config.api !== "string" || !/^https:\/\//i.test(config.api)) {
+      throw new Error("The public Tjim1 connection address is invalid.");
+    }
+    API = config.api.replace(/\/+$/, "");
+  } else {
+    API = location.origin;
+  }
   localStorage.setItem("tjim1_server", API);
 }
 let TOKEN = localStorage.getItem("tjim1_session") || "";
@@ -701,6 +713,13 @@ $("trackSearch").addEventListener("input", renderTracks);
 $("refreshLibrary").addEventListener("click", loadTracks);
 
 (async function init() {
+  try {
+    await configureApi();
+  } catch (error) {
+    setConnection("offline", "Public host not configured");
+    setAuthMessage(error.message, true);
+    return;
+  }
   const connected = await checkServer();
   if (connected) await checkSession();
 })();
