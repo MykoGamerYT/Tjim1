@@ -1,0 +1,5 @@
+tjim1_access_key.txt
+.venv/
+generated/*.wav
+__pycache__/
+*.pyc
