@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
-<title>Tjim1 — AI Music Studio</title>
+<title>Tjim1 â€” AI Music Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#090d18;--surface:#111a2b;--surface2:#0d1524;--line:#263752;--text:#edf4ff;--muted:#91a2bd;--cyan:#75e5ff;--violet:#ac91ff;--green:#80e0b0;--red:#ff929d}
 *{box-sizing:border-box}
@@ -176,11 +176,11 @@ select.field{appearance:auto}
   <main class="workspace hidden" id="workspace">
     <aside class="sidebar">
       <div class="side-label">WORKSPACE</div>
-      <button class="nav-button active" data-tab="generate"><span class="nav-icon">✦</span>Generate</button>
-      <button class="nav-button" data-tab="library"><span class="nav-icon">♫</span>Library</button>
-      <button class="nav-button" data-tab="profile"><span class="nav-icon">◉</span>Profile</button>
+      <button class="nav-button active" data-tab="generate"><span class="nav-icon">âœ¦</span>Generate</button>
+      <button class="nav-button" data-tab="library"><span class="nav-icon">â™«</span>Library</button>
+      <button class="nav-button" data-tab="profile"><span class="nav-icon">â—‰</span>Profile</button>
       <div class="side-divider"></div>
-      <div class="host-card"><div class="host-title">HOST STATUS</div><div class="host-detail" id="hostDetail">Checking local engine…</div></div>
+      <div class="host-card"><div class="host-title">HOST STATUS</div><div class="host-detail" id="hostDetail">Checking local engineâ€¦</div></div>
     </aside>
 
     <div class="content">
@@ -192,7 +192,7 @@ select.field{appearance:auto}
             <p class="panel-description">Add a genre, mood, instruments, tempo and atmosphere.</p>
             <label class="field-label" for="prompt">Music prompt</label>
             <textarea class="field" id="prompt" maxlength="500" placeholder="Dreamy ambient electronic soundtrack, warm synth pads, gentle piano melody, soft pulsing bass, shimmering textures, peaceful and cinematic"></textarea>
-            <div class="prompt-meta"><span>Instrumental only · No vocals</span><span id="promptCount">0 / 500</span></div>
+            <div class="prompt-meta"><span>Instrumental only Â· No vocals</span><span id="promptCount">0 / 500</span></div>
             <div class="style-chips">
               <button class="style-chip" data-prompt="Cinematic orchestral soundtrack, sweeping strings, deep percussion, emotional and uplifting">Cinematic</button>
               <button class="style-chip" data-prompt="Relaxing lo-fi hip hop, mellow keys, dusty drums, warm vinyl atmosphere">Lo-fi</button>
@@ -203,13 +203,13 @@ select.field{appearance:auto}
             </div>
             <div class="form-row">
               <div><label class="field-label" for="seconds">Track length</label><select class="field" id="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option></select></div>
-              <div><label class="field-label" for="quality">Generation engine</label><input class="field" id="quality" value="MusicGen Small · Local GPU" disabled></div>
+              <div><label class="field-label" for="quality">Generation engine</label><input class="field" id="quality" value="Tjim 1.1" disabled></div>
             </div>
             <button class="primary generate-button" id="go">Generate instrumental</button>
             <div class="progress-panel hidden" id="progressPanel">
               <div class="progress-top"><span class="progress-title" id="progressTitle">Preparing generation</span><span class="progress-percent" id="progressPercent">0%</span></div>
               <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
-              <div class="progress-message" id="progressMessage">Waiting for the host PC…</div>
+              <div class="progress-message" id="progressMessage">Waiting for the host PCâ€¦</div>
               <div class="progress-extra" id="progressExtra">Your generation status will appear here.</div>
             </div>
             <div class="auth-message" id="generateMessage" aria-live="polite"></div>
@@ -221,7 +221,7 @@ select.field{appearance:auto}
             <div class="engine-orb"></div>
             <div class="spec-list">
               <div class="spec-row"><span>Model</span><strong>MusicGen Small</strong></div>
-              <div class="spec-row"><span>Compute</span><strong id="gpuName">Detecting GPU…</strong></div>
+              <div class="spec-row"><span>Compute</span><strong id="gpuName">Detecting GPUâ€¦</strong></div>
               <div class="spec-row"><span>Model state</span><strong id="modelState">Checking</strong></div>
               <div class="spec-row"><span>Maximum duration</span><strong>60 seconds</strong></div>
             </div>
@@ -234,11 +234,11 @@ select.field{appearance:auto}
         <div class="page-heading"><div><h2>Your library</h2><p>Listen to, select and download your generated tracks.</p></div><button class="text-button" id="refreshLibrary">Refresh library</button></div>
         <div class="library-layout">
           <section class="panel">
-            <div class="library-toolbar"><input class="field search-field" id="trackSearch" placeholder="Search your tracks…" aria-label="Search tracks"></div>
-            <div id="trackList" class="track-list"><div class="empty-state"><div class="empty-symbol">♫</div>Your generated tracks will appear here.</div></div>
+            <div class="library-toolbar"><input class="field search-field" id="trackSearch" placeholder="Search your tracksâ€¦" aria-label="Search tracks"></div>
+            <div id="trackList" class="track-list"><div class="empty-state"><div class="empty-symbol">â™«</div>Your generated tracks will appear here.</div></div>
           </section>
           <section class="panel player-panel">
-            <div class="player-art"><span>♫</span></div>
+            <div class="player-art"><span>â™«</span></div>
             <div class="now-label">NOW SELECTED</div>
             <div class="now-title" id="playerTitle">Select a track</div>
             <div class="now-subtitle" id="playerSubtitle">Your music player</div>
@@ -246,9 +246,9 @@ select.field{appearance:auto}
             <div class="audio">
               <div class="seek-line"><span class="time" id="currentTime">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span class="time" id="duration">0:00</span></div>
               <div class="player-controls">
-                <button class="player-icon" id="restart" title="Restart track">↺</button>
-                <button class="play-button" id="playPause" title="Play">▶</button>
-                <button class="player-icon" id="stop" title="Stop">■</button>
+                <button class="player-icon" id="restart" title="Restart track">â†º</button>
+                <button class="play-button" id="playPause" title="Play">â–¶</button>
+                <button class="player-icon" id="stop" title="Stop">â– </button>
               </div>
               <div class="volume-row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85"><span id="volumeValue">85%</span></div>
             </div>
@@ -261,21 +261,21 @@ select.field{appearance:auto}
         <div class="page-heading"><div><h2>Your profile</h2><p>Account information and studio activity.</p></div></div>
         <div class="profile-grid">
           <section class="panel">
-            <div class="profile-banner"><div class="avatar" id="avatar">T</div><div><div class="profile-name" id="profileName">Loading profile…</div><div class="profile-handle" id="profileHandle">Tjim1 account</div></div></div>
+            <div class="profile-banner"><div class="avatar" id="avatar">T</div><div><div class="profile-name" id="profileName">Loading profileâ€¦</div><div class="profile-handle" id="profileHandle">Tjim1 account</div></div></div>
             <div class="stat-grid">
-              <div class="stat"><div class="stat-value" id="statTracks">—</div><div class="stat-label">Tracks created</div></div>
-              <div class="stat"><div class="stat-value" id="statMinutes">—</div><div class="stat-label">Minutes generated</div></div>
-              <div class="stat"><div class="stat-value" id="statStorage">—</div><div class="stat-label">Library storage</div></div>
+              <div class="stat"><div class="stat-value" id="statTracks">â€”</div><div class="stat-label">Tracks created</div></div>
+              <div class="stat"><div class="stat-value" id="statMinutes">â€”</div><div class="stat-label">Minutes generated</div></div>
+              <div class="stat"><div class="stat-value" id="statStorage">â€”</div><div class="stat-label">Library storage</div></div>
             </div>
           </section>
           <section class="panel">
             <h3 class="panel-title">Account details</h3>
             <p class="panel-description">Your account is stored on the Tjim1 host PC.</p>
             <div style="margin-top:17px">
-              <div class="profile-detail"><span>Username</span><strong id="detailUsername">—</strong></div>
-              <div class="profile-detail"><span>Member since</span><strong id="detailCreated">—</strong></div>
+              <div class="profile-detail"><span>Username</span><strong id="detailUsername">â€”</strong></div>
+              <div class="profile-detail"><span>Member since</span><strong id="detailCreated">â€”</strong></div>
               <div class="profile-detail"><span>Generation model</span><strong>MusicGen Small</strong></div>
-              <div class="profile-detail"><span>Compute device</span><strong id="detailDevice">—</strong></div>
+              <div class="profile-detail"><span>Compute device</span><strong id="detailDevice">â€”</strong></div>
               <div class="profile-detail"><span>Session duration</span><strong>24 hours</strong></div>
             </div>
           </section>
@@ -283,7 +283,7 @@ select.field{appearance:auto}
       </section>
     </div>
   </main>
-  <footer class="footer">TJIM1 · LOCAL AI MUSIC GENERATION</footer>
+  <footer class="footer">TJIM1 Â· LOCAL AI MUSIC GENERATION</footer>
 </div>
 
 <script>
@@ -360,7 +360,7 @@ async function authenticate() {
   const password = $("password").value;
   if (!username || !password) return setAuthMessage("Enter your username and password.", true);
   $("authButton").disabled = true;
-  $("authButton").textContent = registering ? "Creating account…" : "Signing in…";
+  $("authButton").textContent = registering ? "Creating accountâ€¦" : "Signing inâ€¦";
   try {
     const data = await request(registering ? "/api/register" : "/api/login", {
       method: "POST",
@@ -405,8 +405,8 @@ async function checkServer() {
   try {
     const data = await request("/api/health");
     const gpu = data.gpu && data.gpu.name ? data.gpu.name : data.device;
-    setConnection("online", "Connected · " + gpu);
-    $("hostDetail").textContent = gpu + " · " + (data.loaded ? "model ready" : "model not loaded");
+    setConnection("online", "Connected Â· " + gpu);
+    $("hostDetail").textContent = gpu + " Â· " + (data.loaded ? "model ready" : "model not loaded");
     $("gpuName").textContent = gpu || "Unavailable";
     $("modelState").textContent = data.loaded ? "Ready" : (data.loading ? "Loading" : "Unavailable");
     return true;
@@ -462,7 +462,7 @@ function renderTracks() {
   if (!visible.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.innerHTML = '<div class="empty-symbol">♫</div>' + (tracks.length ? "No tracks match your search." : "Your generated tracks will appear here.");
+    empty.innerHTML = '<div class="empty-symbol">â™«</div>' + (tracks.length ? "No tracks match your search." : "Your generated tracks will appear here.");
     list.append(empty);
     return;
   }
@@ -471,7 +471,7 @@ function renderTracks() {
     item.className = "track-card";
     const art = document.createElement("div");
     art.className = "track-art";
-    art.textContent = "♫";
+    art.textContent = "â™«";
     const info = document.createElement("div");
     info.className = "track-info";
     const name = document.createElement("div");
@@ -479,7 +479,7 @@ function renderTracks() {
     name.textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
     const detail = document.createElement("div");
     detail.className = "track-detail";
-    detail.textContent = formatTime(track.seconds) + " · " + formatDate(track.created);
+    detail.textContent = formatTime(track.seconds) + " Â· " + formatDate(track.created);
     info.append(name, detail);
     const actions = document.createElement("div");
     actions.className = "track-actions";
@@ -519,7 +519,7 @@ async function playTrack(track, autoPlay = true) {
     const audio = $("audio");
     audio.src = currentBlob;
     $("playerTitle").textContent = track.name.replace(/^tjim1_/, "").replace(/_[a-f0-9]{6}\.wav$/, "").replace(/_/g, " ");
-    $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
+    $("playerSubtitle").textContent = formatTime(track.seconds) + " Â· WAV audio";
     $("download").disabled = false;
     $("seek").value = 0;
     $("currentTime").textContent = "0:00";
@@ -545,7 +545,7 @@ async function downloadTrack(track) {
 }
 function updatePlayButton() {
   const playing = !$("audio").paused && !$("audio").ended;
-  $("playPause").textContent = playing ? "Ⅱ" : "▶";
+  $("playPause").textContent = playing ? "â…¡" : "â–¶";
   $("playPause").title = playing ? "Pause" : "Play";
 }
 $("playPause").addEventListener("click", () => {
@@ -615,9 +615,9 @@ function updateProgress(data) {
   const percent = Math.max(0, Math.min(100, Number(data.progress) || 0));
   $("progressPercent").textContent = Math.round(percent) + "%";
   $("progressFill").style.width = percent + "%";
-  $("progressMessage").textContent = data.message || "Working…";
+  $("progressMessage").textContent = data.message || "Workingâ€¦";
   $("progressExtra").textContent = data.segment && data.segments_total
-    ? "Segment " + data.segment + " of " + data.segments_total + " · " + Math.round(data.segment_progress || 0) + "% of this segment"
+    ? "Segment " + data.segment + " of " + data.segments_total + " Â· " + Math.round(data.segment_progress || 0) + "% of this segment"
     : "Progress is reported by the MusicGen generation process.";
   $("progressTrack").classList.toggle("progress-indeterminate", data.status === "loading");
 }
@@ -626,7 +626,7 @@ async function resumeGeneration(jobId) {
   if (polling) return;
   polling = true;
   $("go").disabled = true;
-  $("go").textContent = "Generation running…";
+  $("go").textContent = "Generation runningâ€¦";
   $("progressPanel").classList.remove("hidden");
   try {
     while (activeJobId === jobId) {
@@ -671,9 +671,9 @@ async function startGeneration() {
   if (!prompt) return setGenerateMessage("Describe the music you want to create.", true);
   if (activeJobId) return setGenerateMessage("A generation is already running.", true);
   $("go").disabled = true;
-  $("go").textContent = "Starting generation…";
+  $("go").textContent = "Starting generationâ€¦";
   $("progressPanel").classList.remove("hidden");
-  updateProgress({ status: "queued", progress: 0, message: "Sending your prompt to the host PC…" });
+  updateProgress({ status: "queued", progress: 0, message: "Sending your prompt to the host PCâ€¦" });
   setGenerateMessage("");
   try {
     const data = await request("/api/generate", {
