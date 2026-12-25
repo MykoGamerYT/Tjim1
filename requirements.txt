@@ -1,0 +1,11 @@
+flask==3.1.1
+flask-cors==5.0.0
+numpy<2
+soundfile==0.13.1
+scipy==1.15.3
+torch==2.5.1
+torchaudio==2.5.1
+transformers==4.44.2
+accelerate==1.2.1
+sentencepiece==0.2.0
+encodec==0.1.1
