@@ -13,16 +13,9 @@ $python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed" }
 & $python -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed" }
-if (-not (Test-Path "tjim1_access_key.txt")) {
-    $key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48)).TrimEnd('=').Replace('+','-').Replace('/','_')
-    Set-Content -LiteralPath "tjim1_access_key.txt" -Value $key -NoNewline
-}
-Write-Host ""
-Write-Host "PRIVATE ACCESS KEY (share only with people you trust):" -ForegroundColor Yellow
-Get-Content -LiteralPath "tjim1_access_key.txt"
 Write-Host ""
 Write-Host "Starting Tjim1 engine on http://127.0.0.1:8765/" -ForegroundColor Green
-Write-Host "This engine is private. Do not expose it through a public tunnel until tunnel access is secured."
+Write-Host "Users must create an account or log in before accessing music generation."
 Start-Process -FilePath $python -ArgumentList "app.py" -WorkingDirectory $PSScriptRoot
 Start-Sleep -Seconds 3
 Start-Process "http://127.0.0.1:8765/"
