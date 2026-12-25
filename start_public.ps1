@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
 $Python = Join-Path $Root ".venv\Scripts\python.exe"
 $Cloudflared = "C:\Program Files (x86)\cloudflared\cloudflared.exe"
@@ -76,7 +76,7 @@ if (-not $publicUrl) {
 
 $config = @{ api = $publicUrl; updated_at = (Get-Date).ToUniversalTime().ToString("o") } | ConvertTo-Json
 $configPath = Join-Path $Root "api-config.json"
-Set-Content -LiteralPath $configPath -Value $config -Encoding utf8
+[IO.File]::WriteAllText($configPath, $config, [Text.UTF8Encoding]::new($false))
 
 Write-Host "Public API address: $publicUrl" -ForegroundColor Green
 Write-Host "Updating the GitHub Pages connection configuration..." -ForegroundColor Yellow
