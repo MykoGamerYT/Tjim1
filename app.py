@@ -16,8 +16,8 @@ os.environ.setdefault("HF_HOME", r"D:\Tjim1-HFCache")
 AUDIO_DIR = ROOT / "generated"
 AUDIO_DIR.mkdir(exist_ok=True)
 DB_PATH = ROOT / "tjim1_accounts.sqlite3"
-APP_VERSION = "1.2"
-MODEL_ID = "facebook/musicgen-medium"
+APP_VERSION = "1.1"
+MODEL_ID = "facebook/musicgen-small"
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 DEVICE_NAME = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
 ALLOWED_SECONDS = (15, 30, 45, 60)
@@ -138,6 +138,9 @@ def issue_session(user_id):
                     (token_hash, user_id, expiry.isoformat()))
     return token
 
+audio_tickets = {}
+audio_tickets_lock = threading.Lock()
+
 @app.before_request
 def authenticate():
     g.user_id = None
@@ -145,6 +148,17 @@ def authenticate():
         return None
     if request.path in ("/api/register", "/api/login", "/api/health") or not request.path.startswith(("/api/", "/audio/")):
         return None
+    if request.path.startswith("/audio/"):
+        ticket = request.args.get("ticket", "")
+        now = time.time()
+        with audio_tickets_lock:
+            entry = audio_tickets.get(ticket)
+            if entry and entry[1] > now:
+                g.user_id = entry[0]
+                return None
+            if ticket:
+                audio_tickets.pop(ticket, None)
+        return jsonify({"error": "Playback link expired. Refresh your library and try again."}), 401
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         return jsonify({"error": "Please log in to continue."}), 401
@@ -228,7 +242,7 @@ def status():
                     "allocated_memory_mb": round(torch.cuda.memory_allocated(0) / 1024**2),
                     "reserved_memory_mb": round(torch.cuda.memory_reserved(0) / 1024**2)}
     return jsonify({"ok": True, "username": user["username"] if user else "user",
-                    "version": APP_VERSION, "engine": "MusicGen Medium", "device": DEVICE_NAME, "gpu": gpu_info,
+                    "version": APP_VERSION, "engine": "Tjim 1.1", "device": DEVICE_NAME, "gpu": gpu_info,
                     "model_parameters": model_parameters, "model_weight_mib": round(model_weight_bytes / 1024**2, 1),
                     "loaded": model is not None, "loading": loading,
                     "busy": generation_lock.locked(), "error": load_error,
@@ -255,7 +269,7 @@ def profile():
         "seconds_generated": round(stats["seconds"], 1),
         "storage_bytes": stats["bytes"],
         "version": APP_VERSION,
-        "engine": "MusicGen Medium",
+        "engine": "Tjim 1.1",
         "device": DEVICE_NAME
     })
 
@@ -264,10 +278,19 @@ def tracks():
     with db() as con:
         rows = con.execute("SELECT filename,title,created_at,bytes,seconds FROM tracks WHERE user_id=? ORDER BY created_at DESC LIMIT 20",
                            (g.user_id,)).fetchall()
-    return jsonify([{"name": r["title"] or r["filename"], "filename": r["filename"],
-                     "url": f"/audio/{r['filename']}", "created": r["created_at"],
-                     "bytes": r["bytes"], "seconds": r["seconds"]} for r in rows])
-
+    now = time.time()
+    result = []
+    with audio_tickets_lock:
+        expired = [key for key, value in audio_tickets.items() if value[1] <= now]
+        for key in expired:
+            audio_tickets.pop(key, None)
+        for r in rows:
+            ticket = secrets.token_urlsafe(32)
+            audio_tickets[ticket] = (g.user_id, now + 1800)
+            result.append({"name": r["title"] or r["filename"], "filename": r["filename"],
+                           "url": f"/audio/{r['filename']}?ticket={ticket}", "created": r["created_at"],
+                           "bytes": r["bytes"], "seconds": r["seconds"]})
+    return jsonify(result)
 @app.get("/audio/<path:filename>")
 def audio(filename):
     if Path(filename).name != filename or not filename.endswith(".wav"):
@@ -382,7 +405,7 @@ def health():
     return jsonify({
         "ok": True,
         "version": APP_VERSION,
-        "engine": "MusicGen Medium",
+        "engine": "Tjim 1.1",
         "device": DEVICE_NAME,
         "gpu": gpu_info,
         "loaded": model is not None,

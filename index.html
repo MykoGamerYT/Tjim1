@@ -518,12 +518,14 @@ $("audio").controls = isAppleMobile;
 
 async function playTrack(track, autoPlay = true) {
   try {
-    const blob = await request(track.url);
-    if (currentBlob) URL.revokeObjectURL(currentBlob);
-    currentBlob = URL.createObjectURL(blob);
+    if (currentBlob) {
+      URL.revokeObjectURL(currentBlob);
+      currentBlob = null;
+    }
     currentTrack = track;
     const audio = $("audio");
-    audio.src = currentBlob;
+    audio.pause();
+    audio.src = apiBase() + track.url;
     audio.load();
     $("playerTitle").textContent = track.name || track.filename;
     $("playerSubtitle").textContent = formatTime(track.seconds) + " · WAV audio";
@@ -531,21 +533,18 @@ async function playTrack(track, autoPlay = true) {
     $("seek").value = 0;
     $("currentTime").textContent = "0:00";
     $("duration").textContent = formatTime(track.seconds);
-    if (autoPlay && !isAppleMobile) {
+    if (autoPlay) {
       try {
         await audio.play();
       } catch (playError) {
-        setGenerateMessage("Track loaded. Press Play in the audio player to start listening.");
+        setGenerateMessage("Track is ready. Press Play in the player controls.");
       }
-    } else if (isAppleMobile) {
-      setGenerateMessage("Track loaded. Press Play in the audio player to listen.");
     }
     updatePlayButton();
   } catch (error) {
     setGenerateMessage(error.message, true);
   }
-}
-async function downloadTrack(track) {
+}async function downloadTrack(track) {
   let url = "";
   try {
     const blob = await request(track.url);
